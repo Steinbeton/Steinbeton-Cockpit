@@ -308,7 +308,6 @@ let defectPhotoBlob = null;
 
 document.getElementById('workDate').value = new Date().toISOString().slice(0, 10);
 
-// Mängelmelder Asset-Dropdown füllen
 (function initDefectDropdown() {
   const sel = document.getElementById('defAsset');
   if (!sel) return;
@@ -316,7 +315,6 @@ document.getElementById('workDate').value = new Date().toISOString().slice(0, 10
   sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
 })();
 
-// Reiter umschalten
 function switchTab(tab) {
   const isReport = tab === 'report';
   document.getElementById('tabReport').style.display = isReport ? 'block' : 'none';
@@ -328,7 +326,6 @@ function switchTab(tab) {
   }
 }
 
-// Bild im Browser komprimieren
 function compressImage(file, maxWidth = 1280, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -727,4 +724,312 @@ function addRegieMaterial(pIdx, lIdx) {
 }
 
 function removeRegieMaterial(pIdx, lIdx, matIdx) {
-  projects[pIdx].lv[lIdx].regie.materials.splice(matIdx, 
+  projects[pIdx].lv[lIdx].regie.materials.splice(matIdx, 1);
+  renderProjects();
+}
+
+function toggleMemberInLv(pIdx, lIdx, memberId, checked) {
+  const arr = projects[pIdx].lv[lIdx].memberIds;
+  if (checked && !arr.includes(memberId)) arr.push(memberId);
+  if (!checked) projects[pIdx].lv[lIdx].memberIds = arr.filter(id => id !== memberId);
+  renderCrew();
+}
+
+function toggleMachine(pIdx, machine) {
+  const arr = projects[pIdx].machines;
+  const idx = arr.indexOf(machine);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(machine);
+  renderProjects();
+}
+
+function renderProjects() {
+  const container = document.getElementById('projectsContainer');
+  if (!container) return;
+
+  container.innerHTML = projects.map((p, pIdx) => `
+    <div class="card" style="background:#181818; border-color:#333;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color:var(--primary);">Projekt ${pIdx + 1}</strong>
+        ${projects.length > 1 ? `<button type="button" class="btn-light" style="padding:4px 8px;font-size:0.78rem;" onclick="removeProject('${p.uid}')">Entfernen</button>` : ''}
+      </div>
+
+      <div class="row">
+        <div class="field" style="flex:2; min-width:180px;">
+          <label>Baustelle / Projekt</label>
+          <select onchange="projects[${pIdx}].project_number = this.value">
+            ${availableProjects.map(ap => `<option value="${ap.project_number}" ${ap.project_number === p.project_number ? 'selected' : ''}>${ap.project_number} – ${ap.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" style="flex:1; min-width:130px;">
+          <label>Bauleiter / Ansprechpartner</label>
+          <input type="text" value="${p.site_manager || ''}" placeholder="optional" onchange="projects[${pIdx}].site_manager = this.value" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label>Tagesnotiz / Behinderung</label>
+        <input type="text" value="${p.notes || ''}" placeholder="z. B. Material geliefert, Wartezeit..." onchange="projects[${pIdx}].notes = this.value" />
+      </div>
+
+      <label>Eingesetzte Maschinen / Fahrzeuge (Projekt)</label>
+      <div class="machines" style="margin-bottom:12px;">
+        ${MACHINES.map(m => `<button type="button" class="machine-chip ${p.machines.includes(m) ? 'active' : ''}" onclick="toggleMachine(${pIdx}, '${m}')">${m}</button>`).join('')}
+      </div>
+
+      ${p.lv.map((l, lIdx) => `
+        <div class="lv-row ${l.type === 'REGIE' ? 'is-regie' : 'is-lv'}">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div class="type-toggle">
+              <button type="button" class="${l.type === 'LV' ? 'active-lv' : ''}" onclick="setLvType(${pIdx}, ${lIdx}, 'LV')">LV-Position</button>
+              <button type="button" class="${l.type === 'REGIE' ? 'active-regie' : ''}" onclick="setLvType(${pIdx}, ${lIdx}, 'REGIE')">REGIE / Stunden</button>
+            </div>
+            ${p.lv.length > 1 ? `<button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="projects[${pIdx}].lv.splice(${lIdx},1);renderProjects();renderCrew();">Pos. löschen</button>` : ''}
+          </div>
+
+          <div class="row">
+            <div class="field" style="max-width:110px;">
+              <label>Pos.-Nr.</label>
+              <input type="text" value="${l.pos || ''}" placeholder="z. B. 1.2" onchange="projects[${pIdx}].lv[${lIdx}].pos = this.value" />
+            </div>
+            <div class="field" style="flex:2; min-width:160px;">
+              <label>Kurzbeschreibung / Tätigkeit *</label>
+              <input type="text" value="${l.text || ''}" placeholder="Was wurde gemacht?" onchange="projects[${pIdx}].lv[${lIdx}].text = this.value" />
+            </div>
+            <div class="field" style="max-width:110px;">
+              <label>Std. je MA *</label>
+              <input type="number" step="0.25" min="0" value="${l.hours}" onchange="projects[${pIdx}].lv[${lIdx}].hours = Number(this.value || 0); renderCrew();" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <label>Beteiligte Mitarbeiter</label>
+            <div class="ma-checks">
+              ${crew.length === 0 ? '<span style="color:#888;font-size:0.8rem;">Erst Kolonne anlegen</span>' : crew.map(m => `
+                <label class="ma-check">
+                  <input type="checkbox" ${l.memberIds.includes(m.id) ? 'checked' : ''} onchange="toggleMemberInLv(${pIdx}, ${lIdx}, '${m.id}', this.checked)" />
+                  ${m.name} (${m.role})
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          ${l.type === 'LV' ? `
+            <div class="aufmass-box">
+              <div class="aufmass-box-title">📐 LV-Tagesaufmaß (Pflicht)</div>
+              <div class="row">
+                <div class="field">
+                  <label>LV-Sollmenge</label>
+                  <input type="number" step="0.01" value="${l.aufmass.lv_target_qty}" placeholder="z. B. 100" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.lv_target_qty = this.value" />
+                </div>
+                <div class="field">
+                  <label>Tagesmenge *</label>
+                  <input type="number" step="0.01" value="${l.aufmass.daily_qty}" placeholder="z. B. 25" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.daily_qty = this.value" />
+                </div>
+                <div class="field" style="max-width:100px;">
+                  <label>Einheit</label>
+                  <select onchange="projects[${pIdx}].lv[${lIdx}].aufmass.unit = this.value">
+                    ${UNITS.map(u => `<option value="${u}" ${u === l.aufmass.unit ? 'selected' : ''}>${u}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:6px;">
+                <label>Ort / Bauteil *</label>
+                <input type="text" value="${l.aufmass.location || ''}" placeholder="z. B. Achse A–C, Ostseite" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.location = this.value" />
+              </div>
+              <div class="photo-row">
+                <label class="photo-btn">
+                  📷 Aufmaß-Foto
+                  <input type="file" accept="image/*" capture="environment" onchange="handleAufmassPhoto(${pIdx}, ${lIdx}, this)" />
+                </label>
+                ${l.aufmass.photoPreview ? `
+                  <img src="${l.aufmass.photoPreview}" class="photo-preview" />
+                  <button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="clearAufmassPhoto(${pIdx}, ${lIdx})">Entfernen</button>
+                ` : ''}
+              </div>
+            </div>
+          ` : `
+            <div class="regie-box">
+              <div class="regie-box-title">📝 Regie-Details (Entwurf für Büroprüfung)</div>
+              <div class="row">
+                <div class="field" style="flex:2; min-width:160px;">
+                  <label>Auftraggeber / Veranlasser *</label>
+                  <input type="text" value="${l.regie.client_name || ''}" placeholder="Name Bauherr / Bauleiter" onchange="projects[${pIdx}].lv[${lIdx}].regie.client_name = this.value" />
+                </div>
+                <div class="field" style="max-width:110px;">
+                  <label>Anfahrt (Std.)</label>
+                  <input type="number" step="0.25" value="${l.regie.travel_hours}" onchange="projects[${pIdx}].lv[${lIdx}].regie.travel_hours = Number(this.value || 0)" />
+                </div>
+                <div class="field" style="max-width:110px;">
+                  <label>Anfahrt (km)</label>
+                  <input type="number" step="1" value="${l.regie.travel_km}" onchange="projects[${pIdx}].lv[${lIdx}].regie.travel_km = Number(this.value || 0)" />
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:8px;">
+                <label>Sonderwerkzeug / Geräte</label>
+                <input type="text" value="${l.regie.extra_tools || ''}" placeholder="z. B. Kernbohrgerät, Trennschleifer" onchange="projects[${pIdx}].lv[${lIdx}].regie.extra_tools = this.value" />
+              </div>
+
+              <label>Maschinenstunden</label>
+              <div class="sub-list">
+                ${l.regie.machine_hours.map((mh, mIdx) => `
+                  <div class="sub-row">
+                    <select style="flex:2; min-width:140px;" onchange="projects[${pIdx}].lv[${lIdx}].regie.machine_hours[${mIdx}].name = this.value">
+                      ${MACHINES.map(m => `<option value="${m}" ${m === mh.name ? 'selected' : ''}>${m}</option>`).join('')}
+                    </select>
+                    <input type="number" step="0.25" style="width:90px;" value="${mh.hours}" placeholder="Std." onchange="projects[${pIdx}].lv[${lIdx}].regie.machine_hours[${mIdx}].hours = Number(this.value || 0)" />
+                    <button type="button" class="btn-light" style="padding:5px 8px;" onclick="removeRegieMachine(${pIdx}, ${lIdx}, ${mIdx})">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+              <button type="button" class="btn-light" style="padding:5px 10px;font-size:0.78rem;margin-bottom:10px;" onclick="addRegieMachine(${pIdx}, ${lIdx})">+ Maschine</button>
+
+              <br/>
+              <label>Materialverbrauch</label>
+              <div class="sub-list">
+                ${l.regie.materials.map((mat, matIdx) => `
+                  <div class="sub-row">
+                    <input type="text" style="flex:2; min-width:120px;" value="${mat.name || ''}" placeholder="Material" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].name = this.value" />
+                    <input type="number" step="0.01" style="width:80px;" value="${mat.qty}" placeholder="Menge" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].qty = Number(this.value || 0)" />
+                    <select style="width:80px;" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].unit = this.value">
+                      ${UNITS.map(u => `<option value="${u}" ${u === mat.unit ? 'selected' : ''}>${u}</option>`).join('')}
+                    </select>
+                    <button type="button" class="btn-light" style="padding:5px 8px;" onclick="removeRegieMaterial(${pIdx}, ${lIdx}, ${matIdx})">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+              <button type="button" class="btn-light" style="padding:5px 10px;font-size:0.78rem;" onclick="addRegieMaterial(${pIdx}, ${lIdx})">+ Material</button>
+            </div>
+          `}
+        </div>
+      `).join('')}
+
+      <button type="button" class="btn-light" style="width:100%; font-size:0.84rem;" onclick="addLv('${p.uid}')">+ Position hinzufügen (max. 4)</button>
+    </div>
+  `).join('');
+}
+
+async function saveAll() {
+  const st = document.getElementById('status');
+  const work_date = document.getElementById('workDate').value;
+  const weather = document.getElementById('globalWeather').value;
+  const temp_c = Number(document.getElementById('globalTemp').value || 0);
+
+  if (crew.length === 0) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte mindestens einen Mitarbeiter zur Kolonne hinzufügen.';
+    return;
+  }
+
+  for (const m of crew) {
+    if (!m.startTime) {
+      st.style.color = 'var(--err)';
+      st.textContent = `Bitte ${m.name} einstempeln.`;
+      return;
+    }
+    const net = getMemberNetHours(m);
+    const alloc = getMemberAllocatedHours(m.id);
+    if (alloc > net + 0.001) {
+      st.style.color = 'var(--err)';
+      st.textContent = `Achtung: ${m.name} hat mehr Stunden verplant (${alloc}) als Netto gestempelt (${net}).`;
+      return;
+    }
+  }
+
+  st.style.color = '#fff';
+  st.textContent = 'Speichere Tagesbericht in Supabase...';
+
+  try {
+    for (const m of crew) {
+      const end = m.endTime || new Date();
+      const bruttoMin = Math.max(0, (end - m.startTime) / 60000);
+      const breakMin = calcBreakMinutes(bruttoMin);
+      const netHours = getMemberNetHours(m);
+      const { error } = await sb.from('work_shifts').insert({
+        work_date,
+        employee_name: m.name,
+        role: m.role,
+        start_time: m.startTime.toISOString(),
+        end_time: end.toISOString(),
+        break_minutes: breakMin,
+        net_hours: netHours,
+        created_by: currentUser?.email || ''
+      });
+      if (error) throw error;
+    }
+
+    for (const p of projects) {
+      for (const l of p.lv) {
+        if (!l.text || l.hours <= 0 || l.memberIds.length === 0) continue;
+
+        const memberNames = l.memberIds
+          .map(id => crew.find(c => c.id === id)?.name)
+          .filter(Boolean);
+
+        const { data: allocRow, error: allocErr } = await sb.from('daily_allocations').insert({
+          work_date,
+          project_number: p.project_number,
+          pos_number: l.pos || null,
+          description: l.text,
+          work_type: l.type,
+          hours_per_worker: Number(l.hours),
+          workers: memberNames.join(', '),
+          worker_count: memberNames.length,
+          total_hours: Number((l.hours * memberNames.length).toFixed(2)),
+          machines: p.machines.join(', '),
+          weather,
+          temp_c,
+          site_manager: p.site_manager || null,
+          notes: p.notes || null,
+          created_by: currentUser?.email || ''
+        }).select('id').single();
+        if (allocErr) throw allocErr;
+
+        if (l.type === 'LV') {
+          let photo_url = null;
+          if (l.aufmass.photoBlob) {
+            photo_url = await uploadPhotoToSupabase(l.aufmass.photoBlob, 'aufmass');
+          }
+          const { error: mErr } = await sb.from('daily_measurements').insert({
+            allocation_id: allocRow.id,
+            work_date,
+            project_number: p.project_number,
+            pos_number: l.pos || null,
+            lv_target_qty: l.aufmass.lv_target_qty ? Number(l.aufmass.lv_target_qty) : null,
+            daily_qty: Number(l.aufmass.daily_qty || 0),
+            unit: l.aufmass.unit,
+            location: l.aufmass.location || '',
+            photo_url
+          });
+          if (mErr) throw mErr;
+        }
+
+        if (l.type === 'REGIE') {
+          const { error: rErr } = await sb.from('regie_details').insert({
+            allocation_id: allocRow.id,
+            work_date,
+            project_number: p.project_number,
+            description: l.text,
+            client_name: l.regie.client_name || '',
+            travel_hours: Number(l.regie.travel_hours || 0),
+            travel_km: Number(l.regie.travel_km || 0),
+            extra_tools: l.regie.extra_tools || '',
+            machine_hours: l.regie.machine_hours,
+            materials: l.regie.materials,
+            status: 'entwurf'
+          });
+          if (rErr) throw rErr;
+        }
+      }
+    }
+
+    st.style.color = 'var(--ok)';
+    st.textContent = 'Tagesbericht erfolgreich gespeichert!';
+  } catch (err) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Fehler beim Speichern: ' + err.message;
+  }
+}
+</script>
+</body>
+</html>
