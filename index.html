@@ -1,40 +1,3 @@
-Klar! Wir bauen den neuen Reiter 📅 Abwesenheit für alle Benutzer ein – also sichtbar für bauvorhaben@steinbeton.de, Paul Frank, Tobias Hanika und dich als Admin.
-Folgende Arten sind direkt drin:
- * Urlaub (Beantragung)
- * Krank
- * Entschuldigt fehlend
- * Unentschuldigt fehlend
-(Plus optionales Attest/Foto-Upload aus Galerie oder Kamera bis zu 5 Dateien – praktisch für Krankmeldungen – und automatischer Speicherung in Supabase.)
-Schritt 1: Einmalig die Tabelle in Supabase anlegen
-Öffne in Supabase → SQL Editor → New query und führe diesen kurzen Befehl aus:
-CREATE TABLE IF NOT EXISTS public.absences (
-  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-  created_at timestamptz DEFAULT now(),
-  employee_name text NOT NULL,
-  absence_type text NOT NULL,
-  start_date date NOT NULL,
-  end_date date NOT NULL,
-  half_day boolean DEFAULT false,
-  notes text,
-  photo_url text,
-  status text DEFAULT 'offen',
-  reported_by text
-);
-
-ALTER TABLE public.absences ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Allow authenticated insert absences"
-ON public.absences FOR INSERT
-TO authenticated
-WITH CHECK (true);
-
-CREATE POLICY "Allow authenticated select absences"
-ON public.absences FOR SELECT
-TO authenticated
-USING (true);
-
-Schritt 2: Die komplette, aktualisierte index.html
-Hier ist die vollständige index.html mit allen 4 Reitern (📋 Tagesbericht, ⚠️ Mängelmelder, 📅 Abwesenheit für alle, und 📥 Anfragen für Andre, Tobias & Paul). Denk nur daran, oben im <script> bei INQUIRY_SCRIPT_URL deine Apps-Script-URL einzutragen:
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -1485,4 +1448,3 @@ async function saveAll() {
 </script>
 </body>
 </html>
-
