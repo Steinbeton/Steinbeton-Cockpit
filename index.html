@@ -236,13 +236,15 @@
           <label>Hergang / Kurzbeschreibung *</label>
           <textarea id="defDesc" rows="3" placeholder="Was ist passiert? (z. B. Linkes Bremslicht ohne Funktion / Beim Rückwärtsfahren gestreift)"></textarea>
         </div>
-        <div class="photo-row" style="margin-bottom:14px;">
-          <label class="photo-btn">
-            📷 Foto aufnehmen / wählen
-            <input type="file" accept="image/*" capture="environment" onchange="handleDefectPhoto(this)" />
-          </label>
-          <img id="defPhotoPreview" class="photo-preview" style="display:none;" />
-          <button type="button" id="defPhotoClear" class="btn-light" style="display:none;padding:5px 9px;font-size:0.78rem;" onclick="clearDefectPhoto()">Foto entfernen</button>
+        <div style="margin-bottom:14px;">
+          <div class="photo-row">
+            <label class="photo-btn">
+              📷 Foto(s) aus Galerie / Kamera (bis 5)
+              <input type="file" accept="image/*" multiple onchange="handleDefectPhoto(this)" />
+            </label>
+            <button type="button" id="defPhotoClear" class="btn-light" style="display:none;padding:5px 9px;font-size:0.78rem;" onclick="clearDefectPhoto()">Alle entfernen</button>
+          </div>
+          <div id="defPhotoPreviewList" class="photo-row"></div>
         </div>
         <button type="button" class="btn-warn" style="width:100%; padding:13px; font-size:0.98rem;" onclick="submitDefect()">
           Mangel sofort melden
@@ -304,7 +306,7 @@ let isAdmin = false;
 let availableProjects = [{ project_number: '0000-HOF', name: 'Hofarbeiten / Reparatur / Sonstiges' }];
 let crew = [];
 let projects = [];
-let defectPhotoBlob = null;
+let defectPhotos = []; // bis zu 5 Fotos: { blob, dataUrl }
 
 document.getElementById('workDate').value = new Date().toISOString().slice(0, 10);
 
@@ -368,25 +370,54 @@ async function uploadPhotoToSupabase(blob, prefix) {
 }
 
 async function handleDefectPhoto(input) {
-  if (!input.files || !input.files[0]) return;
-  try {
-    const { blob, dataUrl } = await compressImage(input.files[0]);
-    defectPhotoBlob = blob;
-    const prev = document.getElementById('defPhotoPreview');
-    prev.src = dataUrl;
-    prev.style.display = 'inline-block';
-    document.getElementById('defPhotoClear').style.display = 'inline-block';
-  } catch (e) {
-    alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+  if (!input.files || input.files.length === 0) return;
+  const maxPhotos = 5;
+  const files = Array.from(input.files);
+
+  if (defectPhotos.length + files.length > maxPhotos) {
+    alert(`Maximal ${maxPhotos} Fotos pro Mangelmeldung möglich.`);
   }
+
+  for (const file of files.slice(0, maxPhotos - defectPhotos.length)) {
+    try {
+      const { blob, dataUrl } = await compressImage(file);
+      defectPhotos.push({ blob, dataUrl });
+    } catch (e) {
+      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+    }
+  }
+  input.value = '';
+  renderDefectPhotos();
+}
+
+function renderDefectPhotos() {
+  const list = document.getElementById('defPhotoPreviewList');
+  const clearBtn = document.getElementById('defPhotoClear');
+  if (!list) return;
+
+  if (defectPhotos.length === 0) {
+    list.innerHTML = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    return;
+  }
+
+  if (clearBtn) clearBtn.style.display = 'inline-block';
+  list.innerHTML = defectPhotos.map((p, idx) => `
+    <div style="position:relative; display:inline-block;">
+      <img src="${p.dataUrl}" class="photo-preview" />
+      <button type="button" onclick="removeDefectPhoto(${idx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeDefectPhoto(idx) {
+  defectPhotos.splice(idx, 1);
+  renderDefectPhotos();
 }
 
 function clearDefectPhoto() {
-  defectPhotoBlob = null;
-  const prev = document.getElementById('defPhotoPreview');
-  prev.src = '';
-  prev.style.display = 'none';
-  document.getElementById('defPhotoClear').style.display = 'none';
+  defectPhotos = [];
+  renderDefectPhotos();
 }
 
 async function submitDefect() {
@@ -410,9 +441,10 @@ async function submitDefect() {
   st.textContent = 'Sende Mangelmeldung...';
 
   try {
-    let photo_url = null;
-    if (defectPhotoBlob) {
-      photo_url = await uploadPhotoToSupabase(defectPhotoBlob, 'mangel');
+    const uploadedUrls = [];
+    for (const p of defectPhotos) {
+      const url = await uploadPhotoToSupabase(p.blob, 'mangel');
+      uploadedUrls.push(url);
     }
 
     const { error } = await sb.from('defect_reports').insert({
@@ -426,7 +458,7 @@ async function submitDefect() {
       urgency: severity === 'kritisch' ? 'Stopp! Nicht einsatzbereit' : 'Normal',
       description,
       location,
-      photo_url,
+      photo_url: uploadedUrls.length > 0 ? uploadedUrls.join('\n') : null,
       reported_by: currentUser?.email || '',
       status: 'offen'
     });
@@ -447,20 +479,34 @@ async function submitDefect() {
 }
 
 async function handleAufmassPhoto(pIdx, lIdx, input) {
-  if (!input.files || !input.files[0]) return;
-  try {
-    const { blob, dataUrl } = await compressImage(input.files[0]);
-    projects[pIdx].lv[lIdx].aufmass.photoBlob = blob;
-    projects[pIdx].lv[lIdx].aufmass.photoPreview = dataUrl;
-    renderProjects();
-  } catch (e) {
-    alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+  if (!input.files || input.files.length === 0) return;
+  const maxPhotos = 5;
+  const target = projects[pIdx].lv[lIdx].aufmass.photos;
+  const files = Array.from(input.files);
+
+  if (target.length + files.length > maxPhotos) {
+    alert(`Maximal ${maxPhotos} Fotos pro LV-Position möglich.`);
   }
+
+  for (const file of files.slice(0, maxPhotos - target.length)) {
+    try {
+      const { blob, dataUrl } = await compressImage(file);
+      target.push({ blob, dataUrl });
+    } catch (e) {
+      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+    }
+  }
+  input.value = '';
+  renderProjects();
+}
+
+function removeAufmassPhoto(pIdx, lIdx, phIdx) {
+  projects[pIdx].lv[lIdx].aufmass.photos.splice(phIdx, 1);
+  renderProjects();
 }
 
 function clearAufmassPhoto(pIdx, lIdx) {
-  projects[pIdx].lv[lIdx].aufmass.photoBlob = null;
-  projects[pIdx].lv[lIdx].aufmass.photoPreview = '';
+  projects[pIdx].lv[lIdx].aufmass.photos = [];
   renderProjects();
 }
 
@@ -663,8 +709,7 @@ function createEmptyLvItem() {
       daily_qty: '',
       unit: 'm',
       location: '',
-      photoBlob: null,
-      photoPreview: ''
+      photos: [] // bis zu 5 Fotos: { blob, dataUrl }
     },
     regie: {
       client_name: '',
@@ -837,14 +882,25 @@ function renderProjects() {
                 <label>Ort / Bauteil *</label>
                 <input type="text" value="${l.aufmass.location || ''}" placeholder="z. B. Achse A–C, Ostseite" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.location = this.value" />
               </div>
-              <div class="photo-row">
-                <label class="photo-btn">
-                  📷 Aufmaß-Foto
-                  <input type="file" accept="image/*" capture="environment" onchange="handleAufmassPhoto(${pIdx}, ${lIdx}, this)" />
-                </label>
-                ${l.aufmass.photoPreview ? `
-                  <img src="${l.aufmass.photoPreview}" class="photo-preview" />
-                  <button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="clearAufmassPhoto(${pIdx}, ${lIdx})">Entfernen</button>
+              <div>
+                <div class="photo-row">
+                  <label class="photo-btn">
+                    📷 Aufmaß-Foto(s) aus Galerie / Kamera (bis 5)
+                    <input type="file" accept="image/*" multiple onchange="handleAufmassPhoto(${pIdx}, ${lIdx}, this)" />
+                  </label>
+                  ${l.aufmass.photos.length > 0 ? `
+                    <button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="clearAufmassPhoto(${pIdx}, ${lIdx})">Alle entfernen</button>
+                  ` : ''}
+                </div>
+                ${l.aufmass.photos.length > 0 ? `
+                  <div class="photo-row">
+                    ${l.aufmass.photos.map((ph, phIdx) => `
+                      <div style="position:relative; display:inline-block;">
+                        <img src="${ph.dataUrl}" class="photo-preview" />
+                        <button type="button" onclick="removeAufmassPhoto(${pIdx}, ${lIdx}, ${phIdx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
+                      </div>
+                    `).join('')}
+                  </div>
                 ` : ''}
               </div>
             </div>
@@ -986,10 +1042,13 @@ async function saveAll() {
         if (allocErr) throw allocErr;
 
         if (l.type === 'LV') {
-          let photo_url = null;
-          if (l.aufmass.photoBlob) {
-            photo_url = await uploadPhotoToSupabase(l.aufmass.photoBlob, 'aufmass');
+          const uploadedAufmassUrls = [];
+          for (const ph of l.aufmass.photos) {
+            const url = await uploadPhotoToSupabase(ph.blob, 'aufmass');
+            uploadedAufmassUrls.push(url);
           }
+          const photo_url = uploadedAufmassUrls.length > 0 ? uploadedAufmassUrls.join('\n') : null;
+
           const { error: mErr } = await sb.from('daily_measurements').insert({
             allocation_id: allocRow.id,
             work_date,
