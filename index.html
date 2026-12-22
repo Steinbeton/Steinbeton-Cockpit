@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --primary: #e67e22; --accent: #e67e22; --lv: #2980b9; --ok: #27ae60; --err: #e74c3c; --warn: #c0392b; --inq: #16a085; --abs: #8e44ad; --bg: #000000; }
+    :root { --primary: #e67e22; --accent: #e67e22; --lv: #2980b9; --ok: #27ae60; --err: #e74c3c; --warn: #c0392b; --inq: #16a085; --abs: #8e44ad; --bl: #2980b9; --bg: #000000; }
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #000000; color: #f5f5f5; margin: 0; padding: 12px; }
     .container { max-width: 960px; margin: 0 auto; }
@@ -33,11 +33,12 @@
 
     /* Haupt-Navigation (Reiter) */
     .main-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .main-tab-btn { flex: 1; min-width: 110px; padding: 12px 8px; font-size: 0.92rem; border-radius: 8px; background: #1c1c1c; color: #aaa; border: 1px solid #333; transition: 0.15s; }
+    .main-tab-btn { flex: 1; min-width: 100px; padding: 11px 6px; font-size: 0.88rem; border-radius: 8px; background: #1c1c1c; color: #aaa; border: 1px solid #333; transition: 0.15s; }
     .main-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .main-tab-btn.active-defect { background: var(--warn); color: #fff; border-color: var(--warn); }
     .main-tab-btn.active-abs { background: var(--abs); color: #fff; border-color: var(--abs); }
     .main-tab-btn.active-inq { background: var(--inq); color: #fff; border-color: var(--inq); }
+    .main-tab-btn.active-bl { background: var(--bl); color: #fff; border-color: var(--bl); }
 
     .crew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
     .crew-item { border: 1px solid #333; border-radius: 8px; padding: 10px; background: #1c1c1c; }
@@ -75,6 +76,8 @@
     .abs-card h2 { color: #d291ff; border-bottom-color: #3f2250; }
     .inq-card { border: 1px solid #16a085; background: #0f1c19; }
     .inq-card h2 { color: #48c9b0; border-bottom-color: #1e4d42; }
+    .bl-card { border: 1px solid #2980b9; background: #0f1720; }
+    .bl-card h2 { color: #6bb9f0; border-bottom-color: #1f3c55; }
     .sub-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; margin-bottom: 8px; }
     .sub-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .sub-row input, .sub-row select { padding: 6px 8px; font-size: 0.85rem; }
@@ -86,10 +89,23 @@
     .machine-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .manual-box { display: flex; gap: 6px; margin-top: 6px; align-items: center; font-size: 0.8rem; background: #2b2400; padding: 6px; border-radius: 6px; border: 1px solid #6b5600; color: #ffd966; }
     .manual-box input { padding: 4px; font-size: 0.82rem; width: 92px; }
-    .summary-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
-    .summary-table th, .summary-table td { padding: 8px 6px; border-bottom: 1px solid #2e2e2e; text-align: left; }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
+    .summary-table th, .summary-table td { padding: 8px 6px; border-bottom: 1px solid #2e2e2e; text-align: left; vertical-align: top; }
     .summary-table th { color: #bbb; font-weight: 600; }
     .abs-item { background: #1c1622; border: 1px solid #3f2250; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .vob-bar { width: 100%; height: 6px; background: #2c2c2c; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+    .vob-fill { height: 100%; border-radius: 4px; }
+    .vob-green { background: #27ae60; }
+    .vob-orange { background: #e67e22; }
+    .vob-red { background: #e74c3c; }
+    .vob-pill { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 0.74rem; font-weight: 700; }
+    .vob-pill.green { background: #1e4620; color: #8be08e; }
+    .vob-pill.orange { background: #5a3200; color: #ffb84d; }
+    .vob-pill.red { background: #4d1919; color: #ff9a9a; }
+    .vob-pill.none { background: #2a2a2a; color: #aaa; }
+    .pos-card { background: #141d26; border: 1px solid #243b52; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .pos-card.alert-red { border-color: #e74c3c; background: #231414; }
+    .pos-card.alert-orange { border-color: #e67e22; background: #221a10; }
     #status, #defectStatus, #absStatus, #inqStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
@@ -137,6 +153,7 @@
       <button type="button" id="tabBtnDefect" class="main-tab-btn" onclick="switchTab('defect')">⚠️ Mängelmelder</button>
       <button type="button" id="tabBtnAbsence" class="main-tab-btn" onclick="switchTab('absence')">📅 Abwesenheit</button>
       <button type="button" id="tabBtnInquiry" class="main-tab-btn" style="display:none;" onclick="switchTab('inquiry')">📥 Anfragen</button>
+      <button type="button" id="tabBtnBl" class="main-tab-btn" style="display:none;" onclick="switchTab('bl')">📊 Bauleitung</button>
     </div>
 
     <!-- REITER 1: TAGESBERICHT -->
@@ -435,6 +452,39 @@
       </div>
     </div>
 
+    <!-- REITER 5: BAULEITUNG – VOB-AUSWERTUNG (NUR ADMIN & BAULEITER) -->
+    <div id="tabBl" style="display:none;">
+      <div class="card bl-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">📊 VOB-Überwachung: LV-Mengen &amp; Stunden</h2>
+          <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadBlOverview()">🔄 Aktualisieren</button>
+        </div>
+        <p style="font-size:0.82rem; color:#aaa; margin-top:0;">
+          Ampel nach VOB:
+          <span class="vob-pill green">&lt; 90 % OK</span>
+          <span class="vob-pill orange">90–110 % Grenze</span>
+          <span class="vob-pill red">&gt; 110 % Überschritten</span>
+        </p>
+        <div class="row">
+          <div class="field" style="flex:2; min-width:180px;">
+            <label>Projekt filtern</label>
+            <select id="blProjectFilter" onchange="renderBlOverview()">
+              <option value="ALL">Alle Projekte anzeigen</option>
+            </select>
+          </div>
+          <div class="field" style="max-width:180px;">
+            <label>Status-Filter</label>
+            <select id="blStatusFilter" onchange="renderBlOverview()">
+              <option value="ALL">Alle Positionen</option>
+              <option value="WARN">Nur Orange &amp; Rot</option>
+              <option value="RED">Nur Rot (&gt; 110 %)</option>
+            </select>
+          </div>
+        </div>
+        <div id="blSummaryContainer" style="color:#bbb; font-size:0.88rem; margin-top:10px;">Lade Auswertung...</div>
+      </div>
+    </div>
+
   </div>
 
 </div>
@@ -496,12 +546,13 @@ const UNITS = ['m', 'm²', 'm³', 'to', 'kg', 'Stk', 'l', 'Sack', 'Psch'];
 let currentUser = null;
 let isAdmin = false;
 let canSeeInquiry = false;
-let canSeeAbsSummary = false;
+let canSeeBl = false;
 let availableProjects = [{ project_number: '0000-HOF', name: 'Hofarbeiten / Reparatur / Sonstiges' }];
 let crew = [];
 let projects = [];
-let defectPhotos = []; // bis zu 5 Fotos
-let absPhotos = [];    // bis zu 5 Fotos
+let defectPhotos = [];
+let absPhotos = [];
+let blCachedItems = [];
 
 const todayIso = new Date().toISOString().slice(0, 10);
 document.getElementById('workDate').value = todayIso;
@@ -521,18 +572,152 @@ function switchTab(tab) {
   document.getElementById('tabDefect').style.display = tab === 'defect' ? 'block' : 'none';
   document.getElementById('tabAbsence').style.display = tab === 'absence' ? 'block' : 'none';
   document.getElementById('tabInquiry').style.display = tab === 'inquiry' ? 'block' : 'none';
+  document.getElementById('tabBl').style.display = tab === 'bl' ? 'block' : 'none';
 
   document.getElementById('tabBtnReport').className = 'main-tab-btn' + (tab === 'report' ? ' active' : '');
   document.getElementById('tabBtnDefect').className = 'main-tab-btn' + (tab === 'defect' ? ' active-defect' : '');
   document.getElementById('tabBtnAbsence').className = 'main-tab-btn' + (tab === 'absence' ? ' active-abs' : '');
   document.getElementById('tabBtnInquiry').className = 'main-tab-btn' + (tab === 'inquiry' ? ' active-inq' : '');
+  document.getElementById('tabBtnBl').className = 'main-tab-btn' + (tab === 'bl' ? ' active-bl' : '');
 
   if (tab === 'defect' && !document.getElementById('defTime').value) {
     document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
   }
-  if (tab === 'absence') {
-    loadAbsences();
+  if (tab === 'absence') loadAbsences();
+  if (tab === 'bl') loadBlOverview();
+}
+
+function getVobClass(pct) {
+  if (pct === null || isNaN(pct)) return 'none';
+  if (pct > 110) return 'red';
+  if (pct >= 90) return 'orange';
+  return 'green';
+}
+
+async function loadBlOverview() {
+  const el = document.getElementById('blSummaryContainer');
+  el.innerHTML = 'Lade Projektdaten...';
+  try {
+    const [{ data: allocs, error: aErr }, { data: meas, error: mErr }] = await Promise.all([
+      sb.from('daily_allocations').select('id, project_number, pos_number, description, work_type, total_hours').eq('work_type', 'LV'),
+      sb.from('daily_measurements').select('allocation_id, project_number, pos_number, lv_target_qty, lv_target_hours, daily_qty, unit')
+    ]);
+    if (aErr) throw aErr;
+    if (mErr) throw mErr;
+
+    const allocMap = new Map();
+    (allocs || []).forEach(a => allocMap.set(a.id, a));
+
+    const groups = {};
+    (meas || []).forEach(m => {
+      const a = allocMap.get(m.allocation_id);
+      const proj = m.project_number || a?.project_number || 'Ohne Projekt';
+      const pos = (m.pos_number || a?.pos_number || 'o. Pos.').trim();
+      const key = `${proj}__${pos}`;
+
+      if (!groups[key]) {
+        groups[key] = {
+          project_number: proj,
+          pos_number: pos,
+          description: a?.description || '',
+          unit: m.unit || '',
+          target_qty: 0,
+          actual_qty: 0,
+          target_hours: 0,
+          actual_hours: 0,
+          seenAllocs: new Set()
+        };
+      }
+      const g = groups[key];
+      if (m.lv_target_qty && Number(m.lv_target_qty) > g.target_qty) g.target_qty = Number(m.lv_target_qty);
+      if (m.lv_target_hours && Number(m.lv_target_hours) > g.target_hours) g.target_hours = Number(m.lv_target_hours);
+      g.actual_qty += Number(m.daily_qty || 0);
+      if (a?.id && !g.seenAllocs.has(a.id)) {
+        g.seenAllocs.add(a.id);
+        g.actual_hours += Number(a.total_hours || 0);
+      }
+    });
+
+    blCachedItems = Object.values(groups).sort((x, y) => {
+      const pCmp = x.project_number.localeCompare(y.project_number);
+      return pCmp !== 0 ? pCmp : x.pos_number.localeCompare(y.pos_number);
+    });
+
+    // Projekt-Filter befüllen
+    const filterSel = document.getElementById('blProjectFilter');
+    const prev = filterSel.value;
+    const uniqueProjects = [...new Set(blCachedItems.map(i => i.project_number))];
+    filterSel.innerHTML = `<option value="ALL">Alle Projekte (${uniqueProjects.length})</option>` +
+      uniqueProjects.map(p => `<option value="${p}">${p}</option>`).join('');
+    if (uniqueProjects.includes(prev)) filterSel.value = prev;
+
+    renderBlOverview();
+  } catch (err) {
+    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
   }
+}
+
+function renderBlOverview() {
+  const el = document.getElementById('blSummaryContainer');
+  const pFilter = document.getElementById('blProjectFilter').value;
+  const sFilter = document.getElementById('blStatusFilter').value;
+
+  const filtered = blCachedItems.filter(g => {
+    if (pFilter !== 'ALL' && g.project_number !== pFilter) return false;
+    const qtyPct = g.target_qty > 0 ? (g.actual_qty / g.target_qty) * 100 : null;
+    const hrsPct = g.target_hours > 0 ? (g.actual_hours / g.target_hours) * 100 : null;
+    const qCls = getVobClass(qtyPct);
+    const hCls = getVobClass(hrsPct);
+    if (sFilter === 'RED' && qCls !== 'red' && hCls !== 'red') return false;
+    if (sFilter === 'WARN' && qCls !== 'red' && qCls !== 'orange' && hCls !== 'red' && hCls !== 'orange') return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    el.innerHTML = '<div style="color:#888;">Keine passenden LV-Positionen gefunden.</div>';
+    return;
+  }
+
+  el.innerHTML = filtered.map(g => {
+    const qtyPct = g.target_qty > 0 ? (g.actual_qty / g.target_qty) * 100 : null;
+    const hrsPct = g.target_hours > 0 ? (g.actual_hours / g.target_hours) * 100 : null;
+    const qCls = getVobClass(qtyPct);
+    const hCls = getVobClass(hrsPct);
+    const cardAlert = (qCls === 'red' || hCls === 'red') ? 'alert-red'
+      : ((qCls === 'orange' || hCls === 'orange') ? 'alert-orange' : '');
+
+    return `
+      <div class="pos-card ${cardAlert}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <div>
+            <strong style="color:#fff;">${g.project_number}</strong>
+            <span class="badge" style="margin-left:4px;">Pos. ${g.pos_number}</span>
+          </div>
+          ${g.description ? `<span style="font-size:0.8rem; color:#bbb;">${g.description}</span>` : ''}
+        </div>
+
+        <div style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.83rem;">
+            <span><strong>Menge:</strong> ${g.actual_qty.toFixed(2)} ${g.unit} ${g.target_qty > 0 ? `/ ${g.target_qty.toFixed(2)} ${g.unit} Soll` : '(kein Soll)'}</span>
+            <span class="vob-pill ${qCls}">${qtyPct !== null ? qtyPct.toFixed(1) + ' %' : '–'}</span>
+          </div>
+          ${qtyPct !== null ? `
+            <div class="vob-bar"><div class="vob-fill vob-${qCls}" style="width:${Math.min(100, qtyPct)}%;"></div></div>
+          ` : ''}
+        </div>
+
+        <div style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.83rem;">
+            <span><strong>Stunden:</strong> ${g.actual_hours.toFixed(2)} Std. ${g.target_hours > 0 ? `/ ${g.target_hours.toFixed(2)} Std. Soll` : '(kein Soll)'}</span>
+            <span class="vob-pill ${hCls}">${hrsPct !== null ? hrsPct.toFixed(1) + ' %' : '–'}</span>
+          </div>
+          ${hrsPct !== null ? `
+            <div class="vob-bar"><div class="vob-fill vob-${hCls}" style="width:${Math.min(100, hrsPct)}%;"></div></div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function syncAbsYear(val) {
@@ -578,14 +763,11 @@ async function loadAbsences() {
 
     const allRows = data || [];
 
-    // 1. Jahreszusammenfassung NUR für Admin & Bauleiter
-    if (canSeeAbsSummary) {
+    if (canSeeBl) {
       const stats = {};
       allRows.forEach(r => {
         const name = (r.employee_name || 'Unbekannt').trim();
-        if (!stats[name]) {
-          stats[name] = { approved: 0, requested: 0, sick: 0, other: 0 };
-        }
+        if (!stats[name]) stats[name] = { approved: 0, requested: 0, sick: 0, other: 0 };
         const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
         if (r.absence_type === 'Urlaub (Antrag)') {
           if (r.status === 'genehmigt') stats[name].approved += days;
@@ -626,8 +808,7 @@ async function loadAbsences() {
       }
     }
 
-    // 2. Liste: Für Admin & Bauleiter alles, für alle anderen NUR Urlaubs-Einträge (kein Krank)
-    const visibleRows = canSeeAbsSummary
+    const visibleRows = canSeeBl
       ? allRows
       : allRows.filter(r => r.absence_type === 'Urlaub (Antrag)');
 
@@ -656,7 +837,7 @@ async function loadAbsences() {
             </div>
             <div style="font-size:0.83rem; color:#ccc; margin-top:4px;">
               ${formatDateDE(r.start_date)} – ${formatDateDE(r.end_date)} (${days} Werktag${days === 1 ? '' : 'e'}${r.half_day ? ', halber Tag' : ''})
-              ${(canSeeAbsSummary && r.notes) ? `<br/><span style="color:#aaa;">Notiz: ${r.notes}</span>` : ''}
+              ${(canSeeBl && r.notes) ? `<br/><span style="color:#aaa;">Notiz: ${r.notes}</span>` : ''}
             </div>
             ${adminBtns}
           </div>
@@ -664,7 +845,7 @@ async function loadAbsences() {
       }).join('');
     }
   } catch (err) {
-    if (canSeeAbsSummary) sumEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+    if (canSeeBl) sumEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
     listEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
   }
 }
@@ -1059,7 +1240,7 @@ async function handleLogout() {
   currentUser = null;
   isAdmin = false;
   canSeeInquiry = false;
-  canSeeAbsSummary = false;
+  canSeeBl = false;
   document.getElementById('appArea').style.display = 'none';
   document.getElementById('loginCard').style.display = 'block';
 }
@@ -1069,7 +1250,7 @@ function setLoggedInUser(user) {
   const emailLower = (user.email || '').toLowerCase();
   isAdmin = ADMIN_EMAILS.includes(emailLower);
   canSeeInquiry = INQUIRY_EMAILS.includes(emailLower);
-  canSeeAbsSummary = isAdmin || emailLower.includes('tobias');
+  canSeeBl = isAdmin || emailLower.includes('tobias');
 
   document.getElementById('loginCard').style.display = 'none';
   document.getElementById('appArea').style.display = 'block';
@@ -1077,8 +1258,9 @@ function setLoggedInUser(user) {
   document.getElementById('adminBadge').style.display = isAdmin ? 'inline-block' : 'none';
   document.getElementById('workDate').disabled = !isAdmin;
   document.getElementById('tabBtnInquiry').style.display = canSeeInquiry ? 'block' : 'none';
-  document.getElementById('absSummaryCard').style.display = canSeeAbsSummary ? 'block' : 'none';
-  document.getElementById('absListTitle').textContent = canSeeAbsSummary
+  document.getElementById('tabBtnBl').style.display = canSeeBl ? 'block' : 'none';
+  document.getElementById('absSummaryCard').style.display = canSeeBl ? 'block' : 'none';
+  document.getElementById('absListTitle').textContent = canSeeBl
     ? '📋 Alle Anträge & Meldungen'
     : '📋 Urlaubsübersicht';
 
@@ -1248,6 +1430,7 @@ function createEmptyLvItem() {
     memberIds: crew.map(c => c.id),
     aufmass: {
       lv_target_qty: '',
+      lv_target_hours: '',
       daily_qty: '',
       unit: 'm',
       location: '',
@@ -1403,14 +1586,20 @@ function renderProjects() {
 
           ${l.type === 'LV' ? `
             <div class="aufmass-box">
-              <div class="aufmass-box-title">📐 LV-Tagesaufmaß (Pflicht)</div>
+              <div class="aufmass-box-title">📐 LV-Tagesaufmaß &amp; Soll-Werte</div>
               <div class="row">
                 <div class="field">
-                  <label>LV-Sollmenge</label>
+                  <label>LV-Sollmenge (1× nötig)</label>
                   <input type="number" step="0.01" value="${l.aufmass.lv_target_qty}" placeholder="z. B. 100" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.lv_target_qty = this.value" />
                 </div>
                 <div class="field">
-                  <label>Tagesmenge *</label>
+                  <label>LV-Soll-Stunden (1× nötig)</label>
+                  <input type="number" step="0.5" value="${l.aufmass.lv_target_hours}" placeholder="z. B. 40" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.lv_target_hours = this.value" />
+                </div>
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label>Tagesmenge (Ist) *</label>
                   <input type="number" step="0.01" value="${l.aufmass.daily_qty}" placeholder="z. B. 25" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.daily_qty = this.value" />
                 </div>
                 <div class="field" style="max-width:100px;">
@@ -1597,6 +1786,7 @@ async function saveAll() {
             project_number: p.project_number,
             pos_number: l.pos || null,
             lv_target_qty: l.aufmass.lv_target_qty ? Number(l.aufmass.lv_target_qty) : null,
+            lv_target_hours: l.aufmass.lv_target_hours ? Number(l.aufmass.lv_target_hours) : null,
             daily_qty: Number(l.aufmass.daily_qty || 0),
             unit: l.aufmass.unit,
             location: l.aufmass.location || '',
