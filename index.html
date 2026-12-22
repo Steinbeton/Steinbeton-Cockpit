@@ -323,11 +323,11 @@
         <div id="absStatus"></div>
       </div>
 
-      <!-- JAHRESÜBERSICHT URLAUB -->
-      <div class="card abs-card">
+      <!-- JAHRESZUSAMMENFASSUNG (NUR ADMIN & BAULEITER) -->
+      <div id="absSummaryCard" class="card abs-card" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <h2 style="margin:0; border:none; padding:0;">📊 Jahresübersicht Urlaub &amp; Krank</h2>
-          <select id="absYearFilter" style="width:auto; min-width:100px;" onchange="loadAbsences()">
+          <h2 style="margin:0; border:none; padding:0;">📊 Jahreszusammenfassung (Urlaub &amp; Krank)</h2>
+          <select id="absYearFilterAdmin" style="width:auto; min-width:100px;" onchange="syncAbsYear(this.value)">
             <option value="2026">2026</option>
             <option value="2027">2027</option>
             <option value="2028">2028</option>
@@ -336,9 +336,16 @@
         <div id="absSummaryContainer" style="color:#bbb; font-size:0.88rem;">Lade Übersicht...</div>
       </div>
 
-      <!-- LISTE ALLER ANTRÄGE & MELDUNGEN -->
-      <div class="card abs-card">
-        <h2>📋 Anträge &amp; Meldungen</h2>
+      <!-- URLAUBSÜBERSICHT FÜR ALLE / ALLE MELDUNGEN FÜR ADMIN & BL -->
+      <div id="absListCard" class="card abs-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 id="absListTitle" style="margin:0; border:none; padding:0;">📋 Urlaubsübersicht</h2>
+          <select id="absYearFilter" style="width:auto; min-width:100px;" onchange="syncAbsYear(this.value)">
+            <option value="2026">2026</option>
+            <option value="2027">2027</option>
+            <option value="2028">2028</option>
+          </select>
+        </div>
         <div id="absListContainer" style="color:#bbb; font-size:0.88rem;">Lade Einträge...</div>
       </div>
     </div>
@@ -489,6 +496,7 @@ const UNITS = ['m', 'm²', 'm³', 'to', 'kg', 'Stk', 'l', 'Sack', 'Psch'];
 let currentUser = null;
 let isAdmin = false;
 let canSeeInquiry = false;
+let canSeeAbsSummary = false;
 let availableProjects = [{ project_number: '0000-HOF', name: 'Hofarbeiten / Reparatur / Sonstiges' }];
 let crew = [];
 let projects = [];
@@ -527,6 +535,12 @@ function switchTab(tab) {
   }
 }
 
+function syncAbsYear(val) {
+  document.getElementById('absYearFilter').value = val;
+  document.getElementById('absYearFilterAdmin').value = val;
+  loadAbsences();
+}
+
 function calcWorkdays(startStr, endStr, halfDay) {
   if (!startStr || !endStr) return 0;
   if (halfDay && startStr === endStr) return 0.5;
@@ -562,59 +576,65 @@ async function loadAbsences() {
 
     if (error) throw error;
 
-    const rows = data || [];
+    const allRows = data || [];
 
-    // 1. Jahresübersicht pro Mitarbeiter
-    const stats = {};
-    rows.forEach(r => {
-      const name = (r.employee_name || 'Unbekannt').trim();
-      if (!stats[name]) {
-        stats[name] = { approved: 0, requested: 0, sick: 0, other: 0 };
-      }
-      const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
-      if (r.absence_type === 'Urlaub (Antrag)') {
-        if (r.status === 'genehmigt') stats[name].approved += days;
-        else if (r.status === 'beantragt') stats[name].requested += days;
-      } else if (r.absence_type === 'Krank') {
-        stats[name].sick += days;
+    // 1. Jahreszusammenfassung NUR für Admin & Bauleiter
+    if (canSeeAbsSummary) {
+      const stats = {};
+      allRows.forEach(r => {
+        const name = (r.employee_name || 'Unbekannt').trim();
+        if (!stats[name]) {
+          stats[name] = { approved: 0, requested: 0, sick: 0, other: 0 };
+        }
+        const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
+        if (r.absence_type === 'Urlaub (Antrag)') {
+          if (r.status === 'genehmigt') stats[name].approved += days;
+          else if (r.status === 'beantragt') stats[name].requested += days;
+        } else if (r.absence_type === 'Krank') {
+          stats[name].sick += days;
+        } else {
+          stats[name].other += days;
+        }
+      });
+
+      const names = Object.keys(stats).sort();
+      if (names.length === 0) {
+        sumEl.innerHTML = `<div style="color:#888;">Für ${year} sind noch keine Abwesenheiten eingetragen.</div>`;
       } else {
-        stats[name].other += days;
-      }
-    });
-
-    const names = Object.keys(stats).sort();
-    if (names.length === 0) {
-      sumEl.innerHTML = `<div style="color:#888;">Für ${year} sind noch keine Abwesenheiten eingetragen.</div>`;
-    } else {
-      sumEl.innerHTML = `
-        <table class="summary-table">
-          <thead>
-            <tr>
-              <th>Mitarbeiter</th>
-              <th>Urlaub genehmigt</th>
-              <th>Beantragt</th>
-              <th>Krank</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${names.map(n => `
+        sumEl.innerHTML = `
+          <table class="summary-table">
+            <thead>
               <tr>
-                <td><strong>${n}</strong></td>
-                <td style="color:#8be08e;"><strong>${stats[n].approved} T.</strong></td>
-                <td style="color:#ffd966;">${stats[n].requested} T.</td>
-                <td style="color:#ff9a9a;">${stats[n].sick} T.</td>
+                <th>Mitarbeiter</th>
+                <th>Urlaub genehmigt</th>
+                <th>Beantragt</th>
+                <th>Krank</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
+            </thead>
+            <tbody>
+              ${names.map(n => `
+                <tr>
+                  <td><strong>${n}</strong></td>
+                  <td style="color:#8be08e;"><strong>${stats[n].approved} T.</strong></td>
+                  <td style="color:#ffd966;">${stats[n].requested} T.</td>
+                  <td style="color:#ff9a9a;">${stats[n].sick} T.</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
     }
 
-    // 2. Einzel-Liste
-    if (rows.length === 0) {
+    // 2. Liste: Für Admin & Bauleiter alles, für alle anderen NUR Urlaubs-Einträge (kein Krank)
+    const visibleRows = canSeeAbsSummary
+      ? allRows
+      : allRows.filter(r => r.absence_type === 'Urlaub (Antrag)');
+
+    if (visibleRows.length === 0) {
       listEl.innerHTML = `<div style="color:#888;">Keine Einträge für ${year}.</div>`;
     } else {
-      listEl.innerHTML = rows.map(r => {
+      listEl.innerHTML = visibleRows.map(r => {
         const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
         let badgeCls = 'badge-run';
         if (r.status === 'genehmigt') badgeCls = 'badge-ok';
@@ -636,7 +656,7 @@ async function loadAbsences() {
             </div>
             <div style="font-size:0.83rem; color:#ccc; margin-top:4px;">
               ${formatDateDE(r.start_date)} – ${formatDateDE(r.end_date)} (${days} Werktag${days === 1 ? '' : 'e'}${r.half_day ? ', halber Tag' : ''})
-              ${r.notes ? `<br/><span style="color:#aaa;">Notiz: ${r.notes}</span>` : ''}
+              ${(canSeeAbsSummary && r.notes) ? `<br/><span style="color:#aaa;">Notiz: ${r.notes}</span>` : ''}
             </div>
             ${adminBtns}
           </div>
@@ -644,8 +664,8 @@ async function loadAbsences() {
       }).join('');
     }
   } catch (err) {
-    sumEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
-    listEl.innerHTML = '';
+    if (canSeeAbsSummary) sumEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+    listEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
   }
 }
 
@@ -1039,6 +1059,7 @@ async function handleLogout() {
   currentUser = null;
   isAdmin = false;
   canSeeInquiry = false;
+  canSeeAbsSummary = false;
   document.getElementById('appArea').style.display = 'none';
   document.getElementById('loginCard').style.display = 'block';
 }
@@ -1048,6 +1069,7 @@ function setLoggedInUser(user) {
   const emailLower = (user.email || '').toLowerCase();
   isAdmin = ADMIN_EMAILS.includes(emailLower);
   canSeeInquiry = INQUIRY_EMAILS.includes(emailLower);
+  canSeeAbsSummary = isAdmin || emailLower.includes('tobias');
 
   document.getElementById('loginCard').style.display = 'none';
   document.getElementById('appArea').style.display = 'block';
@@ -1055,6 +1077,10 @@ function setLoggedInUser(user) {
   document.getElementById('adminBadge').style.display = isAdmin ? 'inline-block' : 'none';
   document.getElementById('workDate').disabled = !isAdmin;
   document.getElementById('tabBtnInquiry').style.display = canSeeInquiry ? 'block' : 'none';
+  document.getElementById('absSummaryCard').style.display = canSeeAbsSummary ? 'block' : 'none';
+  document.getElementById('absListTitle').textContent = canSeeAbsSummary
+    ? '📋 Alle Anträge & Meldungen'
+    : '📋 Urlaubsübersicht';
 
   if (emailLower.includes('tobias')) {
     document.getElementById('inqAssignee').value = 'Tobias Hanika';
