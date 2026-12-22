@@ -47,6 +47,7 @@
     .badge { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 12px; font-weight: 600; background: #333; color: #eee; }
     .badge-ok { background: #1e4620; color: #8be08e; }
     .badge-err { background: #4d1919; color: #ff9a9a; }
+    .badge-warn { background: #4a3b00; color: #ffd966; }
     .badge-run { background: #14365c; color: #8ec5ff; }
     .badge-admin { background: #4a3b00; color: #ffd966; border: 1px solid #6b5600; }
     .badge-role-VA { background: #5a3200; color: #ffb84d; border: 1px solid #e67e22; }
@@ -85,6 +86,10 @@
     .machine-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .manual-box { display: flex; gap: 6px; margin-top: 6px; align-items: center; font-size: 0.8rem; background: #2b2400; padding: 6px; border-radius: 6px; border: 1px solid #6b5600; color: #ffd966; }
     .manual-box input { padding: 4px; font-size: 0.82rem; width: 92px; }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
+    .summary-table th, .summary-table td { padding: 8px 6px; border-bottom: 1px solid #2e2e2e; text-align: left; }
+    .summary-table th { color: #bbb; font-weight: 600; }
+    .abs-item { background: #1c1622; border: 1px solid #3f2250; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
     #status, #defectStatus, #absStatus, #inqStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
@@ -317,6 +322,25 @@
         </button>
         <div id="absStatus"></div>
       </div>
+
+      <!-- JAHRESÜBERSICHT URLAUB -->
+      <div class="card abs-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">📊 Jahresübersicht Urlaub &amp; Krank</h2>
+          <select id="absYearFilter" style="width:auto; min-width:100px;" onchange="loadAbsences()">
+            <option value="2026">2026</option>
+            <option value="2027">2027</option>
+            <option value="2028">2028</option>
+          </select>
+        </div>
+        <div id="absSummaryContainer" style="color:#bbb; font-size:0.88rem;">Lade Übersicht...</div>
+      </div>
+
+      <!-- LISTE ALLER ANTRÄGE & MELDUNGEN -->
+      <div class="card abs-card">
+        <h2>📋 Anträge &amp; Meldungen</h2>
+        <div id="absListContainer" style="color:#bbb; font-size:0.88rem;">Lade Einträge...</div>
+      </div>
     </div>
 
     <!-- REITER 4: ANFRAGEN (NUR ADMIN, BAULEITER & PAUL) -->
@@ -498,6 +522,141 @@ function switchTab(tab) {
   if (tab === 'defect' && !document.getElementById('defTime').value) {
     document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
   }
+  if (tab === 'absence') {
+    loadAbsences();
+  }
+}
+
+function calcWorkdays(startStr, endStr, halfDay) {
+  if (!startStr || !endStr) return 0;
+  if (halfDay && startStr === endStr) return 0.5;
+  const s = new Date(startStr + 'T00:00:00');
+  const e = new Date(endStr + 'T00:00:00');
+  let days = 0;
+  for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6) days++;
+  }
+  if (halfDay && days > 0) days = Math.max(0.5, days - 0.5);
+  return days;
+}
+
+function formatDateDE(iso) {
+  if (!iso) return '';
+  const parts = iso.split('-');
+  return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : iso;
+}
+
+async function loadAbsences() {
+  const sumEl = document.getElementById('absSummaryContainer');
+  const listEl = document.getElementById('absListContainer');
+  const year = document.getElementById('absYearFilter').value || '2026';
+
+  try {
+    const { data, error } = await sb
+      .from('absences')
+      .select('*')
+      .gte('start_date', `${year}-01-01`)
+      .lte('start_date', `${year}-12-31`)
+      .order('start_date', { ascending: false });
+
+    if (error) throw error;
+
+    const rows = data || [];
+
+    // 1. Jahresübersicht pro Mitarbeiter
+    const stats = {};
+    rows.forEach(r => {
+      const name = (r.employee_name || 'Unbekannt').trim();
+      if (!stats[name]) {
+        stats[name] = { approved: 0, requested: 0, sick: 0, other: 0 };
+      }
+      const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
+      if (r.absence_type === 'Urlaub (Antrag)') {
+        if (r.status === 'genehmigt') stats[name].approved += days;
+        else if (r.status === 'beantragt') stats[name].requested += days;
+      } else if (r.absence_type === 'Krank') {
+        stats[name].sick += days;
+      } else {
+        stats[name].other += days;
+      }
+    });
+
+    const names = Object.keys(stats).sort();
+    if (names.length === 0) {
+      sumEl.innerHTML = `<div style="color:#888;">Für ${year} sind noch keine Abwesenheiten eingetragen.</div>`;
+    } else {
+      sumEl.innerHTML = `
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Mitarbeiter</th>
+              <th>Urlaub genehmigt</th>
+              <th>Beantragt</th>
+              <th>Krank</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${names.map(n => `
+              <tr>
+                <td><strong>${n}</strong></td>
+                <td style="color:#8be08e;"><strong>${stats[n].approved} T.</strong></td>
+                <td style="color:#ffd966;">${stats[n].requested} T.</td>
+                <td style="color:#ff9a9a;">${stats[n].sick} T.</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // 2. Einzel-Liste
+    if (rows.length === 0) {
+      listEl.innerHTML = `<div style="color:#888;">Keine Einträge für ${year}.</div>`;
+    } else {
+      listEl.innerHTML = rows.map(r => {
+        const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
+        let badgeCls = 'badge-run';
+        if (r.status === 'genehmigt') badgeCls = 'badge-ok';
+        else if (r.status === 'abgelehnt') badgeCls = 'badge-err';
+        else if (r.status === 'beantragt') badgeCls = 'badge-warn';
+
+        const adminBtns = (isAdmin && r.absence_type === 'Urlaub (Antrag)' && r.status === 'beantragt') ? `
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button type="button" class="btn-ok" style="padding:5px 10px;font-size:0.78rem;" onclick="updateAbsenceStatus('${r.id}', 'genehmigt')">✅ Genehmigen</button>
+            <button type="button" class="btn-err" style="padding:5px 10px;font-size:0.78rem;" onclick="updateAbsenceStatus('${r.id}', 'abgelehnt')">❌ Ablehnen</button>
+          </div>
+        ` : '';
+
+        return `
+          <div class="abs-item">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong>${r.employee_name} – ${r.absence_type}</strong>
+              <span class="badge ${badgeCls}">${r.status}</span>
+            </div>
+            <div style="font-size:0.83rem; color:#ccc; margin-top:4px;">
+              ${formatDateDE(r.start_date)} – ${formatDateDE(r.end_date)} (${days} Werktag${days === 1 ? '' : 'e'}${r.half_day ? ', halber Tag' : ''})
+              ${r.notes ? `<br/><span style="color:#aaa;">Notiz: ${r.notes}</span>` : ''}
+            </div>
+            ${adminBtns}
+          </div>
+        `;
+      }).join('');
+    }
+  } catch (err) {
+    sumEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+    listEl.innerHTML = '';
+  }
+}
+
+async function updateAbsenceStatus(id, newStatus) {
+  try {
+    const { error } = await sb.from('absences').update({ status: newStatus }).eq('id', id);
+    if (error) throw error;
+    loadAbsences();
+  } catch (err) {
+    alert('Status konnte nicht geändert werden: ' + err.message);
+  }
 }
 
 async function handleAbsPhoto(input) {
@@ -602,6 +761,7 @@ async function submitAbsence() {
     document.getElementById('absNotes').value = '';
     document.getElementById('absHalfDay').checked = false;
     clearAbsPhoto();
+    loadAbsences();
   } catch (err) {
     st.style.color = 'var(--err)';
     st.textContent = 'Fehler beim Speichern: ' + err.message;
