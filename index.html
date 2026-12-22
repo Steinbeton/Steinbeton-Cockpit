@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steinbeton – Vorarbeiter Tagesbericht</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --primary: #e67e22; --accent: #e67e22; --lv: #2980b9; --ok: #27ae60; --err: #e74c3c; --warn: #c0392b; --bg: #000000; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #000000; color: #f5f5f5; margin: 0; padding: 12px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .card { background: #141414; border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .brand-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .brand-logo { max-height: 44px; width: auto; background: transparent; padding: 0; border-radius: 0; }
+    h1 { margin: 0; font-size: 1.25rem; color: #ffffff; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--primary); border-bottom: 1px solid #2a2a2a; padding-bottom: 6px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; flex: 1; min-width: 130px; }
+    label { font-size: 0.78rem; font-weight: 600; color: #bbb; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #3a3a3a; border-radius: 6px; font-size: 0.95rem; background: #222222; color: #ffffff; }
+    button { padding: 9px 14px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.88rem; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-err { background: var(--err); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-light { background: #2e2e2e; color: #f5f5f5; }
+
+    /* Haupt-Navigation (Reiter) */
+    .main-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .main-tab-btn { flex: 1; padding: 12px; font-size: 0.96rem; border-radius: 8px; background: #1c1c1c; color: #aaa; border: 1px solid #333; transition: 0.15s; }
+    .main-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .main-tab-btn.active-defect { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+    .crew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+    .crew-item { border: 1px solid #333; border-radius: 8px; padding: 10px; background: #1c1c1c; }
+    .crew-item.over { border-color: var(--err); background: #2b1414; }
+    .crew-item.running { border-left: 4px solid var(--ok); }
+    .crew-item.stopped { border-left: 4px solid var(--accent); }
+    .badge { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 12px; font-weight: 600; background: #333; color: #eee; }
+    .badge-ok { background: #1e4620; color: #8be08e; }
+    .badge-err { background: #4d1919; color: #ff9a9a; }
+    .badge-run { background: #14365c; color: #8ec5ff; }
+    .badge-admin { background: #4a3b00; color: #ffd966; border: 1px solid #6b5600; }
+    .badge-role-VA { background: #5a3200; color: #ffb84d; border: 1px solid #e67e22; }
+    .badge-role-FA { background: #1e3a5f; color: #8ec5ff; }
+    .badge-role-AZ { background: #2d3e20; color: #a8e07c; }
+    .badge-role-BL { background: #4a2040; color: #f2a6d8; }
+    .lv-row { background: #1c1c1c; border: 1px solid #333; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    .lv-row.is-regie { border-color: var(--primary); background: #211810; }
+    .lv-row.is-lv { border-color: #2c4a66; }
+    .type-toggle { display: inline-flex; border: 1px solid #444; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+    .type-toggle button { border-radius: 0; padding: 6px 14px; font-size: 0.82rem; background: #222; color: #bbb; }
+    .type-toggle button.active-lv { background: var(--lv); color: #fff; }
+    .type-toggle button.active-regie { background: var(--primary); color: #fff; }
+    .regie-box { margin-top: 10px; padding: 12px; border-radius: 8px; background: #1a120b; border: 1px dashed var(--primary); }
+    .regie-box-title { font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .aufmass-box { margin-top: 10px; padding: 12px; border-radius: 8px; background: #0f1a24; border: 1px dashed var(--lv); }
+    .aufmass-box-title { font-size: 0.85rem; font-weight: 700; color: #6bb9f0; margin-bottom: 8px; }
+    .photo-row { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .photo-btn { display: inline-flex; align-items: center; gap: 6px; background: #2c3e50; color: #fff; padding: 7px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; border: 1px solid #456; }
+    .photo-btn input[type="file"] { display: none; }
+    .photo-preview { max-height: 70px; border-radius: 6px; border: 1px solid #555; }
+    .defect-card { border: 1px solid #5c2a2a; background: #1b1111; }
+    .defect-card h2 { color: #ff8a80; border-bottom-color: #4a2020; }
+    .sub-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; margin-bottom: 8px; }
+    .sub-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .sub-row input, .sub-row select { padding: 6px 8px; font-size: 0.85rem; }
+    .ma-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .ma-check { display: inline-flex; align-items: center; gap: 5px; background: #262626; border: 1px solid #444; border-radius: 6px; padding: 5px 9px; font-size: 0.85rem; cursor: pointer; color: #fff; }
+    .ma-check input { width: auto; margin: 0; }
+    .machines { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .machine-chip { padding: 5px 10px; border: 1px solid #444; border-radius: 16px; font-size: 0.8rem; cursor: pointer; background: #222; color: #ddd; }
+    .machine-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .manual-box { display: flex; gap: 6px; margin-top: 6px; align-items: center; font-size: 0.8rem; background: #2b2400; padding: 6px; border-radius: 6px; border: 1px solid #6b5600; color: #ffd966; }
+    .manual-box input { padding: 4px; font-size: 0.82rem; width: 92px; }
+    #status, #defectStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- LOGIN-BEREICH -->
+  <div id="loginCard" class="card" style="max-width:420px; margin:30px auto;">
+    <div class="brand-header" style="justify-content:center; flex-direction:column; text-align:center;">
+      <img src="logo.png" alt="Steinbeton" class="brand-logo" onerror="this.style.display='none'" />
+      <h1>Steinbeton – Anmeldung</h1>
+    </div>
+    <p style="font-size:0.85rem; color:#aaa; text-align:center; margin-top:0;">Nur für Vorarbeiter &amp; Admin.</p>
+    <div class="field" style="margin-bottom:10px;">
+      <label>E-Mail</label>
+      <input type="email" id="loginEmail" placeholder="name@steinbeton.de" autocomplete="username" />
+    </div>
+    <div class="field" style="margin-bottom:14px;">
+      <label>Passwort</label>
+      <input type="password" id="loginPassword" placeholder="Passwort" autocomplete="current-password" />
+    </div>
+    <button class="btn-primary" style="width:100%;" onclick="handleLogin()">Anmelden</button>
+    <div id="loginError" style="color:var(--err); font-size:0.85rem; margin-top:8px;"></div>
+  </div>
+
+  <!-- HAUPT-APP -->
+  <div id="appArea" style="display:none;">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div class="brand-header" style="margin-bottom:0;">
+        <img src="logo.png" alt="Steinbeton" class="brand-logo" onerror="this.style.display='none'" />
+        <div>
+          <h1>Vorarbeiter Tagesbericht</h1>
+          <div style="font-size:0.82rem; color:#aaa;">
+            <strong id="userEmailLabel" style="color:#fff;"></strong>
+            <span id="adminBadge" class="badge badge-admin" style="display:none;">ADMIN</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn-light" onclick="handleLogout()">Abmelden</button>
+    </div>
+
+    <!-- REITER-NAVIGATION -->
+    <div class="main-tabs">
+      <button type="button" id="tabBtnReport" class="main-tab-btn active" onclick="switchTab('report')">📋 Tagesbericht</button>
+      <button type="button" id="tabBtnDefect" class="main-tab-btn" onclick="switchTab('defect')">⚠️ Mängelmelder</button>
+    </div>
+
+    <!-- REITER 1: TAGESBERICHT -->
+    <div id="tabReport">
+      <div class="card">
+        <h2>1. Kolonne &amp; Stempeluhr (max. 6 Mitarbeiter)</h2>
+        <div class="row">
+          <div class="field" style="min-width:160px; flex:2;">
+            <label>Mitarbeitername hinzufügen</label>
+            <input type="text" id="newMaName" placeholder="z. B. Paul Frank" />
+          </div>
+          <div class="field" style="min-width:130px; max-width:180px;">
+            <label>Rolle</label>
+            <select id="newMaRole">
+              <option value="FA">FA – Facharbeiter</option>
+              <option value="VA">VA – Vorarbeiter</option>
+              <option value="AZ">AZ – Azubi / Prakt.</option>
+              <option value="BL">BL – Bauleitung</option>
+            </select>
+          </div>
+          <button class="btn-light" onclick="addMember()">+ Zur Kolonne</button>
+        </div>
+        <div class="row">
+          <button class="btn-ok" style="flex:1;" onclick="startAll()">▶ Alle einstempeln</button>
+          <button class="btn-err" style="flex:1;" onclick="stopAll()">⏹ Alle ausstempeln</button>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Datum</label>
+            <input type="date" id="workDate" />
+          </div>
+          <div class="field">
+            <label>Wetter</label>
+            <select id="globalWeather">
+              <option value="sonnig">sonnig</option>
+              <option value="bewölkt">bewölkt</option>
+              <option value="Regen">Regen</option>
+              <option value="Schnee/Frost">Schnee/Frost</option>
+            </select>
+          </div>
+          <div class="field" style="max-width:100px;">
+            <label>Temp. (°C)</label>
+            <input type="number" id="globalTemp" value="10" />
+          </div>
+        </div>
+        <div id="crewList" class="crew-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Projekte, LV-Aufmaß &amp; Regie (max. 3 Projekte / Tag)</h2>
+        <div id="projectsContainer"></div>
+        <button class="btn-light" style="width:100%;" onclick="addProject()">+ Weiteres Projekt (max. 3)</button>
+      </div>
+
+      <div class="card">
+        <button class="btn-primary" style="width:100%; padding:14px; font-size:1rem;" onclick="saveAll()">
+          ⏹ Tagesbericht prüfen &amp; in Supabase speichern
+        </button>
+        <div id="status"></div>
+      </div>
+    </div>
+
+    <!-- REITER 2: MÄNGELMELDER -->
+    <div id="tabDefect" style="display:none;">
+      <div class="card defect-card">
+        <h2>⚠️ Mangel / Schaden / TÜV melden</h2>
+        <div class="row">
+          <div class="field" style="flex:1; min-width:150px;">
+            <label>Meldeperson *</label>
+            <input type="text" id="defReporter" placeholder="Dein Vor- & Nachname" />
+          </div>
+          <div class="field" style="max-width:130px;">
+            <label>Uhrzeit *</label>
+            <input type="time" id="defTime" />
+          </div>
+          <div class="field" style="flex:1; min-width:140px;">
+            <label>Einschätzung *</label>
+            <select id="defSeverity">
+              <option value="unkritisch">Unkritisch (einsatzbereit)</option>
+              <option value="kritisch">Kritisch (Prüfung / Stopp!)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:2; min-width:170px;">
+            <label>Schadfahrzeug / Baumaschine *</label>
+            <select id="defAsset"></select>
+          </div>
+          <div class="field" style="min-width:150px;">
+            <label>Kategorie *</label>
+            <select id="defCategory">
+              <option value="Defekt / Schaden">Defekt / Schaden</option>
+              <option value="Unfall / Anfahrschaden">Unfall / Anfahrschaden</option>
+              <option value="Beleuchtung / Elektrik">Beleuchtung / Elektrik</option>
+              <option value="TÜV / Prüfung abgelaufen">TÜV / Prüfung abgelaufen</option>
+              <option value="Sicherheit / Arbeitsschutz">Sicherheit / Arbeitsschutz</option>
+              <option value="Fehlteil / Werkzeug">Fehlteil / Werkzeug</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:2; min-width:160px;">
+            <label>Verursacher (optional)</label>
+            <input type="text" id="defCause" placeholder="z. B. Eigenschaden, Unbekannt, Name" />
+          </div>
+          <div class="field" style="flex:1; min-width:140px;">
+            <label>Ort / Standort *</label>
+            <input type="text" id="defLocation" placeholder="z. B. Hof oder Baustelle" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Hergang / Kurzbeschreibung *</label>
+          <textarea id="defDesc" rows="3" placeholder="Was ist passiert? (z. B. Linkes Bremslicht ohne Funktion / Beim Rückwärtsfahren gestreift)"></textarea>
+        </div>
+        <div class="photo-row" style="margin-bottom:14px;">
+          <label class="photo-btn">
+            📷 Foto aufnehmen / wählen
+            <input type="file" accept="image/*" capture="environment" onchange="handleDefectPhoto(this)" />
+          </label>
+          <img id="defPhotoPreview" class="photo-preview" style="display:none;" />
+          <button type="button" id="defPhotoClear" class="btn-light" style="display:none;padding:5px 9px;font-size:0.78rem;" onclick="clearDefectPhoto()">Foto entfernen</button>
+        </div>
+        <button type="button" class="btn-warn" style="width:100%; padding:13px; font-size:0.98rem;" onclick="submitDefect()">
+          Mangel sofort melden
+        </button>
+        <div id="defectStatus"></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const SUPABASE_URL = 'https://gboakhmbczegpvakvgez.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ee6T5meRcGmq-MpR0rG1Rw_E5STlZ6W';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const PHOTO_BUCKET = 'baustellenfotos';
+
+const ADMIN_EMAILS = [
+  'andre.schmidt@steinbeton.de',
+  'info@steinbeton.de'
+];
+
+const MACHINES = [
+  'KR-LH 26K1',
+  'ST-WN BS60-2',
+  'ST-BO',
+  'RP-WN DPU3050',
+  'RP-WN DPU5545',
+  'RP-WN DPU6555',
+  'RP-WN AP1850e',
+  'FS-WN BFS1350',
+  'PR-HBN-RR 13',
+  'PR-HBN-RS 81',
+  'PR-HBN-SB 67',
+  'PR-HBN-RS 198',
+  'PR-HBN-RS 900',
+  'PR-HBN-RS 78',
+  'PKW-CO-MS 279',
+  'PKW-CO-SB 91',
+  'LKW-HBN-IR 27',
+  'LKW-HBN-RS 220',
+  'ANH-LKW HBN-RS 12',
+  'ANH-PKW HBN-SB 115',
+  'ANH-Kabel HBN-SB 2',
+  'ANH-Komp',
+  'BW-HBN-SB 6',
+  'BW-HBN-SB 113',
+  'BW-HBN-IR 27',
+  'BW-oR 01',
+  'BW-oR 02'
+];
+
+const UNITS = ['m', 'm²', 'm³', 'to', 'kg', 'Stk', 'l', 'Sack', 'Psch'];
+
+let currentUser = null;
+let isAdmin = false;
+let availableProjects = [{ project_number: '0000-HOF', name: 'Hofarbeiten / Reparatur / Sonstiges' }];
+let crew = [];
+let projects = [];
+let defectPhotoBlob = null;
+
+document.getElementById('workDate').value = new Date().toISOString().slice(0, 10);
+
+// Mängelmelder Asset-Dropdown füllen
+(function initDefectDropdown() {
+  const sel = document.getElementById('defAsset');
+  if (!sel) return;
+  const opts = ['Sonstiges / Baustelle', ...MACHINES];
+  sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+})();
+
+// Reiter umschalten
+function switchTab(tab) {
+  const isReport = tab === 'report';
+  document.getElementById('tabReport').style.display = isReport ? 'block' : 'none';
+  document.getElementById('tabDefect').style.display = isReport ? 'none' : 'block';
+  document.getElementById('tabBtnReport').className = 'main-tab-btn' + (isReport ? ' active' : '');
+  document.getElementById('tabBtnDefect').className = 'main-tab-btn' + (!isReport ? ' active-defect' : '');
+  if (!isReport && !document.getElementById('defTime').value) {
+    document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
+  }
+}
+
+// Bild im Browser komprimieren
+function compressImage(file, maxWidth = 1280, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) {
+          h = Math.round(h * (maxWidth / w));
+          w = maxWidth;
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          if (blob) resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', quality) });
+          else reject(new Error('Bild-Komprimierung fehlgeschlagen'));
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadPhotoToSupabase(blob, prefix) {
+  const fileName = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const { error } = await sb.storage.from(PHOTO_BUCKET).upload(fileName, blob, {
+    contentType: 'image/jpeg',
+    upsert: false
+  });
+  if (error) throw error;
+  const { data } = sb.storage.from(PHOTO_BUCKET).getPublicUrl(fileName);
+  return data.publicUrl;
+}
+
+async function handleDefectPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  try {
+    const { blob, dataUrl } = await compressImage(input.files[0]);
+    defectPhotoBlob = blob;
+    const prev = document.getElementById('defPhotoPreview');
+    prev.src = dataUrl;
+    prev.style.display = 'inline-block';
+    document.getElementById('defPhotoClear').style.display = 'inline-block';
+  } catch (e) {
+    alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+  }
+}
+
+function clearDefectPhoto() {
+  defectPhotoBlob = null;
+  const prev = document.getElementById('defPhotoPreview');
+  prev.src = '';
+  prev.style.display = 'none';
+  document.getElementById('defPhotoClear').style.display = 'none';
+}
+
+async function submitDefect() {
+  const st = document.getElementById('defectStatus');
+  const reporter_name = document.getElementById('defReporter').value.trim();
+  const incident_time = document.getElementById('defTime').value;
+  const severity = document.getElementById('defSeverity').value;
+  const asset_name = document.getElementById('defAsset').value;
+  const category = document.getElementById('defCategory').value;
+  const cause_by = document.getElementById('defCause').value.trim();
+  const description = document.getElementById('defDesc').value.trim();
+  const location = document.getElementById('defLocation').value.trim();
+
+  if (!reporter_name || !incident_time || !description || !location) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte Meldeperson, Uhrzeit, Hergang/Beschreibung und Ort angeben.';
+    return;
+  }
+
+  st.style.color = '#fff';
+  st.textContent = 'Sende Mangelmeldung...';
+
+  try {
+    let photo_url = null;
+    if (defectPhotoBlob) {
+      photo_url = await uploadPhotoToSupabase(defectPhotoBlob, 'mangel');
+    }
+
+    const { error } = await sb.from('defect_reports').insert({
+      report_date: document.getElementById('workDate').value || new Date().toISOString().slice(0, 10),
+      reporter_name,
+      incident_time,
+      severity,
+      asset_name,
+      category,
+      cause_by: cause_by || null,
+      urgency: severity === 'kritisch' ? 'Stopp! Nicht einsatzbereit' : 'Normal',
+      description,
+      location,
+      photo_url,
+      reported_by: currentUser?.email || '',
+      status: 'offen'
+    });
+    if (error) throw error;
+
+    st.style.color = 'var(--ok)';
+    st.textContent = 'Mangel erfolgreich gemeldet!';
+    document.getElementById('defReporter').value = '';
+    document.getElementById('defCause').value = '';
+    document.getElementById('defDesc').value = '';
+    document.getElementById('defLocation').value = '';
+    document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
+    clearDefectPhoto();
+  } catch (err) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Fehler beim Melden: ' + err.message;
+  }
+}
+
+async function handleAufmassPhoto(pIdx, lIdx, input) {
+  if (!input.files || !input.files[0]) return;
+  try {
+    const { blob, dataUrl } = await compressImage(input.files[0]);
+    projects[pIdx].lv[lIdx].aufmass.photoBlob = blob;
+    projects[pIdx].lv[lIdx].aufmass.photoPreview = dataUrl;
+    renderProjects();
+  } catch (e) {
+    alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+  }
+}
+
+function clearAufmassPhoto(pIdx, lIdx) {
+  projects[pIdx].lv[lIdx].aufmass.photoBlob = null;
+  projects[pIdx].lv[lIdx].aufmass.photoPreview = '';
+  renderProjects();
+}
+
+(async function initAuth() {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) setLoggedInUser(session.user);
+  } catch (e) {
+    console.error(e);
+  }
+})();
+
+async function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    errEl.textContent = 'Anmeldung fehlgeschlagen: ' + error.message;
+    return;
+  }
+  setLoggedInUser(data.user);
+}
+
+async function handleLogout() {
+  await sb.auth.signOut();
+  currentUser = null;
+  isAdmin = false;
+  document.getElementById('appArea').style.display = 'none';
+  document.getElementById('loginCard').style.display = 'block';
+}
+
+function setLoggedInUser(user) {
+  currentUser = user;
+  isAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
+  document.getElementById('loginCard').style.display = 'none';
+  document.getElementById('appArea').style.display = 'block';
+  document.getElementById('userEmailLabel').textContent = user.email;
+  document.getElementById('adminBadge').style.display = isAdmin ? 'inline-block' : 'none';
+  document.getElementById('workDate').disabled = !isAdmin;
+  loadProjects();
+  renderCrew();
+}
+
+async function loadProjects() {
+  try {
+    const { data } = await sb.from('projects').select('project_number, name').order('project_number');
+    if (data && data.length) {
+      const map = new Map();
+      map.set('0000-HOF', { project_number: '0000-HOF', name: 'Hofarbeiten / Reparatur / Sonstiges' });
+      data.forEach(p => map.set(p.project_number, p));
+      availableProjects = Array.from(map.values());
+    }
+  } catch (e) {
+    console.error('Fehler beim Laden der Projekte:', e);
+  }
+  if (projects.length === 0) addProject();
+  renderProjects();
+}
+
+function calcBreakMinutes(bruttoMin) {
+  if (bruttoMin > 540) return 45;
+  if (bruttoMin > 360) return 30;
+  return 0;
+}
+
+function getMemberNetHours(m) {
+  if (!m.startTime) return 0;
+  const end = m.endTime || new Date();
+  const bruttoMin = Math.max(0, (end - m.startTime) / 60000);
+  const netMin = Math.max(0, bruttoMin - calcBreakMinutes(bruttoMin));
+  return Number((netMin / 60).toFixed(2));
+}
+
+function getMemberAllocatedHours(memberId) {
+  let sum = 0;
+  projects.forEach(p => {
+    p.lv.forEach(l => {
+      if (l.memberIds.includes(memberId)) sum += Number(l.hours || 0);
+    });
+  });
+  return Number(sum.toFixed(2));
+}
+
+function addMember() {
+  const input = document.getElementById('newMaName');
+  const roleSel = document.getElementById('newMaRole');
+  const name = input.value.trim();
+  const role = roleSel.value || 'FA';
+  if (!name) return;
+  if (!isAdmin && crew.length >= 6) return alert('Maximal 6 Mitarbeiter pro Kolonne erlaubt.');
+  crew.push({
+    id: 'ma_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name,
+    role,
+    startTime: null,
+    endTime: null
+  });
+  input.value = '';
+  renderCrew();
+  renderProjects();
+}
+
+function removeMember(id) {
+  crew = crew.filter(m => m.id !== id);
+  projects.forEach(p => p.lv.forEach(l => { l.memberIds = l.memberIds.filter(x => x !== id); }));
+  renderCrew();
+  renderProjects();
+}
+
+function startMember(id) {
+  const m = crew.find(x => x.id === id);
+  if (m && !m.startTime) { m.startTime = new Date(); m.endTime = null; }
+  renderCrew();
+}
+
+function stopMember(id) {
+  const m = crew.find(x => x.id === id);
+  if (m && m.startTime && !m.endTime) m.endTime = new Date();
+  renderCrew();
+}
+
+function setManualTime(id, type, timeStr) {
+  if (!timeStr) return;
+  const m = crew.find(x => x.id === id);
+  if (!m) return;
+  const workDate = document.getElementById('workDate').value || new Date().toISOString().slice(0, 10);
+  const dt = new Date(`${workDate}T${timeStr}:00`);
+  if (type === 'start') m.startTime = dt;
+  if (type === 'end') m.endTime = dt;
+  renderCrew();
+}
+
+function formatHHMM(d) {
+  if (!d) return '';
+  return d.toTimeString().slice(0, 5);
+}
+
+function startAll() {
+  crew.forEach(m => { if (!m.startTime) { m.startTime = new Date(); m.endTime = null; } });
+  renderCrew();
+}
+
+function stopAll() {
+  crew.forEach(m => { if (m.startTime && !m.endTime) m.endTime = new Date(); });
+  renderCrew();
+}
+
+function renderCrew() {
+  const el = document.getElementById('crewList');
+  if (crew.length === 0) {
+    el.innerHTML = '<div style="color:#888;font-size:0.88rem;">Noch keine Mitarbeiter in der Kolonne.</div>';
+    return;
+  }
+  el.innerHTML = crew.map(m => {
+    const net = getMemberNetHours(m);
+    const alloc = getMemberAllocatedHours(m.id);
+    const isOver = m.startTime && alloc > net + 0.001;
+    const statusBadge = !m.startTime ? '<span class="badge">Nicht gestartet</span>'
+      : (!m.endTime ? '<span class="badge badge-run">Läuft</span>' : '<span class="badge badge-ok">Beendet</span>');
+    const roleBadge = `<span class="badge badge-role-${m.role}">${m.role}</span>`;
+    return `
+      <div class="crew-item ${isOver ? 'over' : (m.startTime && !m.endTime ? 'running' : (m.endTime ? 'stopped' : ''))}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span><strong>${m.name}</strong> ${roleBadge}</span> ${statusBadge}
+        </div>
+        <div style="font-size:0.82rem;margin:6px 0;color:#ccc;">
+          Start: ${m.startTime ? m.startTime.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '–'} |
+          Ende: ${m.endTime ? m.endTime.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '–'}<br/>
+          Verplant: <strong style="color:${isOver ? 'var(--err)' : '#fff'}">${alloc.toFixed(2)} Std.</strong> / Netto: <strong style="color:#fff">${net.toFixed(2)} Std.</strong>
+          ${isOver ? '<span class="badge badge-err">Überschritten!</span>' : ''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${!m.startTime ? `<button class="btn-ok" style="padding:5px 10px;font-size:0.8rem;" onclick="startMember('${m.id}')">Start</button>` : ''}
+          ${m.startTime && !m.endTime ? `<button class="btn-err" style="padding:5px 10px;font-size:0.8rem;" onclick="stopMember('${m.id}')">Stopp</button>` : ''}
+          <button class="btn-light" style="padding:5px 10px;font-size:0.8rem;" onclick="removeMember('${m.id}')">Entfernen</button>
+        </div>
+        ${isAdmin ? `
+          <div class="manual-box">
+            <span>Admin:</span>
+            <input type="time" value="${formatHHMM(m.startTime)}" onchange="setManualTime('${m.id}','start',this.value)" />
+            –
+            <input type="time" value="${formatHHMM(m.endTime)}" onchange="setManualTime('${m.id}','end',this.value)" />
+          </div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function createEmptyLvItem() {
+  return {
+    type: 'LV',
+    pos: '',
+    text: '',
+    hours: 0,
+    memberIds: crew.map(c => c.id),
+    aufmass: {
+      lv_target_qty: '',
+      daily_qty: '',
+      unit: 'm',
+      location: '',
+      photoBlob: null,
+      photoPreview: ''
+    },
+    regie: {
+      client_name: '',
+      travel_hours: 0,
+      travel_km: 0,
+      extra_tools: '',
+      machine_hours: [],
+      materials: []
+    }
+  };
+}
+
+function addProject() {
+  if (projects.length >= 3) return alert('Maximal 3 Projekte pro Tag erlaubt.');
+  projects.push({
+    uid: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+    project_number: availableProjects[0]?.project_number || '0000-HOF',
+    site_manager: '',
+    notes: '',
+    machines: [],
+    lv: [createEmptyLvItem()]
+  });
+  renderProjects();
+}
+
+function removeProject(uid) {
+  projects = projects.filter(p => p.uid !== uid);
+  renderProjects();
+  renderCrew();
+}
+
+function addLv(uid) {
+  const p = projects.find(x => x.uid === uid);
+  if (!p || p.lv.length >= 4) return alert('Maximal 4 Positionen pro Projekt.');
+  p.lv.push(createEmptyLvItem());
+  renderProjects();
+}
+
+function setLvType(pIdx, lIdx, type) {
+  projects[pIdx].lv[lIdx].type = type;
+  renderProjects();
+}
+
+function addRegieMachine(pIdx, lIdx) {
+  projects[pIdx].lv[lIdx].regie.machine_hours.push({ name: MACHINES[0], hours: 0 });
+  renderProjects();
+}
+
+function removeRegieMachine(pIdx, lIdx, mIdx) {
+  projects[pIdx].lv[lIdx].regie.machine_hours.splice(mIdx, 1);
+  renderProjects();
+}
+
+function addRegieMaterial(pIdx, lIdx) {
+  projects[pIdx].lv[lIdx].regie.materials.push({ name: '', qty: 0, unit: 'Stk' });
+  renderProjects();
+}
+
+function removeRegieMaterial(pIdx, lIdx, matIdx) {
+  projects[pIdx].lv[lIdx].regie.materials.splice(matIdx, 
