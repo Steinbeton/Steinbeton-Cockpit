@@ -1,3 +1,40 @@
+Klar! Wir bauen den neuen Reiter 📅 Abwesenheit für alle Benutzer ein – also sichtbar für bauvorhaben@steinbeton.de, Paul Frank, Tobias Hanika und dich als Admin.
+Folgende Arten sind direkt drin:
+ * Urlaub (Beantragung)
+ * Krank
+ * Entschuldigt fehlend
+ * Unentschuldigt fehlend
+(Plus optionales Attest/Foto-Upload aus Galerie oder Kamera bis zu 5 Dateien – praktisch für Krankmeldungen – und automatischer Speicherung in Supabase.)
+Schritt 1: Einmalig die Tabelle in Supabase anlegen
+Öffne in Supabase → SQL Editor → New query und führe diesen kurzen Befehl aus:
+CREATE TABLE IF NOT EXISTS public.absences (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  created_at timestamptz DEFAULT now(),
+  employee_name text NOT NULL,
+  absence_type text NOT NULL,
+  start_date date NOT NULL,
+  end_date date NOT NULL,
+  half_day boolean DEFAULT false,
+  notes text,
+  photo_url text,
+  status text DEFAULT 'offen',
+  reported_by text
+);
+
+ALTER TABLE public.absences ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow authenticated insert absences"
+ON public.absences FOR INSERT
+TO authenticated
+WITH CHECK (true);
+
+CREATE POLICY "Allow authenticated select absences"
+ON public.absences FOR SELECT
+TO authenticated
+USING (true);
+
+Schritt 2: Die komplette, aktualisierte index.html
+Hier ist die vollständige index.html mit allen 4 Reitern (📋 Tagesbericht, ⚠️ Mängelmelder, 📅 Abwesenheit für alle, und 📥 Anfragen für Andre, Tobias & Paul). Denk nur daran, oben im <script> bei INQUIRY_SCRIPT_URL deine Apps-Script-URL einzutragen:
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -9,7 +46,7 @@
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --primary: #e67e22; --accent: #e67e22; --lv: #2980b9; --ok: #27ae60; --err: #e74c3c; --warn: #c0392b; --bg: #000000; }
+    :root { --primary: #e67e22; --accent: #e67e22; --lv: #2980b9; --ok: #27ae60; --err: #e74c3c; --warn: #c0392b; --inq: #16a085; --abs: #8e44ad; --bg: #000000; }
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #000000; color: #f5f5f5; margin: 0; padding: 12px; }
     .container { max-width: 960px; margin: 0 auto; }
@@ -27,13 +64,17 @@
     .btn-ok { background: var(--ok); color: #fff; }
     .btn-err { background: var(--err); color: #fff; }
     .btn-warn { background: var(--warn); color: #fff; }
+    .btn-inq { background: var(--inq); color: #fff; }
+    .btn-abs { background: var(--abs); color: #fff; }
     .btn-light { background: #2e2e2e; color: #f5f5f5; }
 
     /* Haupt-Navigation (Reiter) */
-    .main-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .main-tab-btn { flex: 1; padding: 12px; font-size: 0.96rem; border-radius: 8px; background: #1c1c1c; color: #aaa; border: 1px solid #333; transition: 0.15s; }
+    .main-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .main-tab-btn { flex: 1; min-width: 110px; padding: 12px 8px; font-size: 0.92rem; border-radius: 8px; background: #1c1c1c; color: #aaa; border: 1px solid #333; transition: 0.15s; }
     .main-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .main-tab-btn.active-defect { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .main-tab-btn.active-abs { background: var(--abs); color: #fff; border-color: var(--abs); }
+    .main-tab-btn.active-inq { background: var(--inq); color: #fff; border-color: var(--inq); }
 
     .crew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
     .crew-item { border: 1px solid #333; border-radius: 8px; padding: 10px; background: #1c1c1c; }
@@ -66,6 +107,10 @@
     .photo-preview { max-height: 70px; border-radius: 6px; border: 1px solid #555; }
     .defect-card { border: 1px solid #5c2a2a; background: #1b1111; }
     .defect-card h2 { color: #ff8a80; border-bottom-color: #4a2020; }
+    .abs-card { border: 1px solid #8e44ad; background: #18101d; }
+    .abs-card h2 { color: #d291ff; border-bottom-color: #3f2250; }
+    .inq-card { border: 1px solid #16a085; background: #0f1c19; }
+    .inq-card h2 { color: #48c9b0; border-bottom-color: #1e4d42; }
     .sub-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; margin-bottom: 8px; }
     .sub-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .sub-row input, .sub-row select { padding: 6px 8px; font-size: 0.85rem; }
@@ -77,7 +122,7 @@
     .machine-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .manual-box { display: flex; gap: 6px; margin-top: 6px; align-items: center; font-size: 0.8rem; background: #2b2400; padding: 6px; border-radius: 6px; border: 1px solid #6b5600; color: #ffd966; }
     .manual-box input { padding: 4px; font-size: 0.82rem; width: 92px; }
-    #status, #defectStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
+    #status, #defectStatus, #absStatus, #inqStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
 <body>
@@ -122,6 +167,8 @@
     <div class="main-tabs">
       <button type="button" id="tabBtnReport" class="main-tab-btn active" onclick="switchTab('report')">📋 Tagesbericht</button>
       <button type="button" id="tabBtnDefect" class="main-tab-btn" onclick="switchTab('defect')">⚠️ Mängelmelder</button>
+      <button type="button" id="tabBtnAbsence" class="main-tab-btn" onclick="switchTab('absence')">📅 Abwesenheit</button>
+      <button type="button" id="tabBtnInquiry" class="main-tab-btn" style="display:none;" onclick="switchTab('inquiry')">📥 Anfragen</button>
     </div>
 
     <!-- REITER 1: TAGESBERICHT -->
@@ -253,6 +300,147 @@
       </div>
     </div>
 
+    <!-- REITER 3: ABWESENHEIT (FÜR ALLE) -->
+    <div id="tabAbsence" style="display:none;">
+      <div class="card abs-card">
+        <h2>📅 Abwesenheit melden / Urlaub beantragen</h2>
+        <div class="row">
+          <div class="field" style="flex:2; min-width:160px;">
+            <label>Mitarbeiter (Vor- &amp; Nachname) *</label>
+            <input type="text" id="absEmployee" placeholder="z. B. Max Mustermann" />
+          </div>
+          <div class="field" style="flex:2; min-width:160px;">
+            <label>Art der Abwesenheit *</label>
+            <select id="absType">
+              <option value="Urlaub (Antrag)">Urlaub (Beantragung)</option>
+              <option value="Krank">Krank</option>
+              <option value="Entschuldigt fehlend">Entschuldigt fehlend</option>
+              <option value="Unentschuldigt fehlend">Unentschuldigt fehlend</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Von (Datum) *</label>
+            <input type="date" id="absStart" />
+          </div>
+          <div class="field">
+            <label>Bis (Datum) *</label>
+            <input type="date" id="absEnd" />
+          </div>
+          <div class="field" style="max-width:170px; justify-content:center;">
+            <label class="ma-check" style="margin-top:16px;">
+              <input type="checkbox" id="absHalfDay" />
+              Halber Tag
+            </label>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Bemerkung / Grund (optional)</label>
+          <textarea id="absNotes" rows="3" placeholder="z. B. Arzttermin, AU folgt, Resturlaub..."></textarea>
+        </div>
+        <div style="margin-bottom:14px;">
+          <div class="photo-row">
+            <label class="photo-btn">
+              📎 Nachweis / AU-Foto aus Galerie / Kamera (optional, bis 5)
+              <input type="file" accept="image/*" multiple onchange="handleAbsPhoto(this)" />
+            </label>
+            <button type="button" id="absPhotoClear" class="btn-light" style="display:none;padding:5px 9px;font-size:0.78rem;" onclick="clearAbsPhoto()">Alle entfernen</button>
+          </div>
+          <div id="absPhotoPreviewList" class="photo-row"></div>
+        </div>
+        <button type="button" class="btn-abs" style="width:100%; padding:13px; font-size:0.98rem;" onclick="submitAbsence()">
+          Abwesenheit absenden
+        </button>
+        <div id="absStatus"></div>
+      </div>
+    </div>
+
+    <!-- REITER 4: ANFRAGEN (NUR ADMIN, BAULEITER & PAUL) -->
+    <div id="tabInquiry" style="display:none;">
+      <div class="card inq-card">
+        <h2>📥 Neue Anfrage anlegen (Tabelle + Drive-Ordner)</h2>
+        <div class="row">
+          <div class="field">
+            <label>Anfragedatum *</label>
+            <input type="date" id="inqDate" />
+          </div>
+          <div class="field" style="max-width:130px;">
+            <label>Zielordner / Jahr *</label>
+            <select id="inqYear">
+              <option value="2026">Anfragen 2026</option>
+              <option value="2027">Anfragen 2027</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Bearbeiter *</label>
+            <select id="inqAssignee">
+              <option value="Andre Schmidt">Andre Schmidt</option>
+              <option value="Tobias Hanika">Tobias Hanika</option>
+              <option value="Paul Frank">Paul Frank</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:2; min-width:170px;">
+            <label>Kunde / Auftraggeber *</label>
+            <input type="text" id="inqClient" placeholder="z. B. Stadt Bad Rodach / Musterbau GmbH" />
+          </div>
+          <div class="field" style="flex:1; min-width:150px;">
+            <label>Ansprechpartner</label>
+            <input type="text" id="inqContactPerson" placeholder="Name" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:1; min-width:160px;">
+            <label>Telefon / E-Mail</label>
+            <input type="text" id="inqContactInfo" placeholder="Tel. oder E-Mail" />
+          </div>
+          <div class="field" style="flex:2; min-width:170px;">
+            <label>Bauvorhaben / Projektname *</label>
+            <input type="text" id="inqProject" placeholder="z. B. Pflasterung Hofzufahrt" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:2; min-width:160px;">
+            <label>Ort / Baustelle</label>
+            <input type="text" id="inqLocation" placeholder="z. B. Bad Rodach" />
+          </div>
+          <div class="field">
+            <label>Abgabefrist</label>
+            <input type="date" id="inqDeadline" />
+          </div>
+          <div class="field">
+            <label>Geschätztes Volumen (€)</label>
+            <input type="text" id="inqVolume" placeholder="z. B. 25.000 €" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:2;">
+            <label>Gewerk / Kurzbeschreibung</label>
+            <input type="text" id="inqTrade" placeholder="z. B. Tiefbau, Betonarbeiten, Pflaster" />
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="inqStatusSelect">
+              <option value="Neu">Neu</option>
+              <option value="In Kalkulation">In Kalkulation</option>
+              <option value="Angebot raus">Angebot raus</option>
+              <option value="Rückfragen offen">Rückfragen offen</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>Notizen / Hinweise</label>
+          <textarea id="inqNotes" rows="3" placeholder="Zusätzliche Infos zur Anfrage..."></textarea>
+        </div>
+        <button type="button" class="btn-inq" style="width:100%; padding:13px; font-size:0.98rem;" onclick="submitInquiry()">
+          Anfrage speichern &amp; Ordner erstellen
+        </button>
+        <div id="inqStatus"></div>
+      </div>
+    </div>
+
   </div>
 
 </div>
@@ -262,11 +450,21 @@ const SUPABASE_URL = 'https://gboakhmbczegpvakvgez.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ee6T5meRcGmq-MpR0rG1Rw_E5STlZ6W';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// === HIER DIE WEB-APP-URL AUS GOOGLE APPS SCRIPT EINTRAGEN ===
+const INQUIRY_SCRIPT_URL = 'DEINE_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
+
 const PHOTO_BUCKET = 'baustellenfotos';
 
 const ADMIN_EMAILS = [
   'andre.schmidt@steinbeton.de',
   'info@steinbeton.de'
+];
+
+const INQUIRY_EMAILS = [
+  'andre.schmidt@steinbeton.de',
+  'info@steinbeton.de',
+  'tobias.hanika@steinbeton.de',
+  'paul.frank@steinbeton.de'
 ];
 
 const MACHINES = [
@@ -303,12 +501,18 @@ const UNITS = ['m', 'm²', 'm³', 'to', 'kg', 'Stk', 'l', 'Sack', 'Psch'];
 
 let currentUser = null;
 let isAdmin = false;
+let canSeeInquiry = false;
 let availableProjects = [{ project_number: '0000-HOF', name: 'Hofarbeiten / Reparatur / Sonstiges' }];
 let crew = [];
 let projects = [];
-let defectPhotos = []; // bis zu 5 Fotos: { blob, dataUrl }
+let defectPhotos = []; // bis zu 5 Fotos
+let absPhotos = [];    // bis zu 5 Fotos
 
-document.getElementById('workDate').value = new Date().toISOString().slice(0, 10);
+const todayIso = new Date().toISOString().slice(0, 10);
+document.getElementById('workDate').value = todayIso;
+document.getElementById('inqDate').value = todayIso;
+document.getElementById('absStart').value = todayIso;
+document.getElementById('absEnd').value = todayIso;
 
 (function initDefectDropdown() {
   const sel = document.getElementById('defAsset');
@@ -318,13 +522,187 @@ document.getElementById('workDate').value = new Date().toISOString().slice(0, 10
 })();
 
 function switchTab(tab) {
-  const isReport = tab === 'report';
-  document.getElementById('tabReport').style.display = isReport ? 'block' : 'none';
-  document.getElementById('tabDefect').style.display = isReport ? 'none' : 'block';
-  document.getElementById('tabBtnReport').className = 'main-tab-btn' + (isReport ? ' active' : '');
-  document.getElementById('tabBtnDefect').className = 'main-tab-btn' + (!isReport ? ' active-defect' : '');
-  if (!isReport && !document.getElementById('defTime').value) {
+  document.getElementById('tabReport').style.display = tab === 'report' ? 'block' : 'none';
+  document.getElementById('tabDefect').style.display = tab === 'defect' ? 'block' : 'none';
+  document.getElementById('tabAbsence').style.display = tab === 'absence' ? 'block' : 'none';
+  document.getElementById('tabInquiry').style.display = tab === 'inquiry' ? 'block' : 'none';
+
+  document.getElementById('tabBtnReport').className = 'main-tab-btn' + (tab === 'report' ? ' active' : '');
+  document.getElementById('tabBtnDefect').className = 'main-tab-btn' + (tab === 'defect' ? ' active-defect' : '');
+  document.getElementById('tabBtnAbsence').className = 'main-tab-btn' + (tab === 'absence' ? ' active-abs' : '');
+  document.getElementById('tabBtnInquiry').className = 'main-tab-btn' + (tab === 'inquiry' ? ' active-inq' : '');
+
+  if (tab === 'defect' && !document.getElementById('defTime').value) {
     document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
+  }
+}
+
+async function handleAbsPhoto(input) {
+  if (!input.files || input.files.length === 0) return;
+  const maxPhotos = 5;
+  const files = Array.from(input.files);
+
+  if (absPhotos.length + files.length > maxPhotos) {
+    alert(`Maximal ${maxPhotos} Nachweise/Fotos möglich.`);
+  }
+
+  for (const file of files.slice(0, maxPhotos - absPhotos.length)) {
+    try {
+      const { blob, dataUrl } = await compressImage(file);
+      absPhotos.push({ blob, dataUrl });
+    } catch (e) {
+      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+    }
+  }
+  input.value = '';
+  renderAbsPhotos();
+}
+
+function renderAbsPhotos() {
+  const list = document.getElementById('absPhotoPreviewList');
+  const clearBtn = document.getElementById('absPhotoClear');
+  if (!list) return;
+
+  if (absPhotos.length === 0) {
+    list.innerHTML = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    return;
+  }
+
+  if (clearBtn) clearBtn.style.display = 'inline-block';
+  list.innerHTML = absPhotos.map((p, idx) => `
+    <div style="position:relative; display:inline-block;">
+      <img src="${p.dataUrl}" class="photo-preview" />
+      <button type="button" onclick="removeAbsPhoto(${idx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeAbsPhoto(idx) {
+  absPhotos.splice(idx, 1);
+  renderAbsPhotos();
+}
+
+function clearAbsPhoto() {
+  absPhotos = [];
+  renderAbsPhotos();
+}
+
+async function submitAbsence() {
+  const st = document.getElementById('absStatus');
+  const employee_name = document.getElementById('absEmployee').value.trim();
+  const absence_type = document.getElementById('absType').value;
+  const start_date = document.getElementById('absStart').value;
+  const end_date = document.getElementById('absEnd').value;
+  const half_day = document.getElementById('absHalfDay').checked;
+  const notes = document.getElementById('absNotes').value.trim();
+
+  if (!employee_name || !start_date || !end_date) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte Mitarbeitername, Startdatum und Enddatum angeben.';
+    return;
+  }
+  if (end_date < start_date) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Das Enddatum darf nicht vor dem Startdatum liegen.';
+    return;
+  }
+
+  st.style.color = '#fff';
+  st.textContent = 'Speichere Abwesenheit...';
+
+  try {
+    const uploadedUrls = [];
+    for (const p of absPhotos) {
+      const url = await uploadPhotoToSupabase(p.blob, 'abwesenheit');
+      uploadedUrls.push(url);
+    }
+
+    const initialStatus = absence_type === 'Urlaub (Antrag)' ? 'beantragt' : 'gemeldet';
+
+    const { error } = await sb.from('absences').insert({
+      employee_name,
+      absence_type,
+      start_date,
+      end_date,
+      half_day,
+      notes: notes || null,
+      photo_url: uploadedUrls.length > 0 ? uploadedUrls.join('\n') : null,
+      status: initialStatus,
+      reported_by: currentUser?.email || ''
+    });
+    if (error) throw error;
+
+    st.style.color = 'var(--ok)';
+    st.textContent = `Abwesenheit (${absence_type}) erfolgreich gespeichert!`;
+    document.getElementById('absEmployee').value = '';
+    document.getElementById('absNotes').value = '';
+    document.getElementById('absHalfDay').checked = false;
+    clearAbsPhoto();
+  } catch (err) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Fehler beim Speichern: ' + err.message;
+  }
+}
+
+async function submitInquiry() {
+  const st = document.getElementById('inqStatus');
+  if (!INQUIRY_SCRIPT_URL || INQUIRY_SCRIPT_URL.includes('DEINE_GOOGLE')) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte zuerst die Google-Apps-Script Web-App-URL in der index.html eintragen.';
+    return;
+  }
+
+  const payload = {
+    inquiry_date: document.getElementById('inqDate').value,
+    year: document.getElementById('inqYear').value,
+    assignee: document.getElementById('inqAssignee').value,
+    client_name: document.getElementById('inqClient').value.trim(),
+    contact_person: document.getElementById('inqContactPerson').value.trim(),
+    contact_info: document.getElementById('inqContactInfo').value.trim(),
+    project_name: document.getElementById('inqProject').value.trim(),
+    location: document.getElementById('inqLocation').value.trim(),
+    deadline: document.getElementById('inqDeadline').value,
+    est_volume: document.getElementById('inqVolume').value.trim(),
+    trade_desc: document.getElementById('inqTrade').value.trim(),
+    status: document.getElementById('inqStatusSelect').value,
+    notes: document.getElementById('inqNotes').value.trim(),
+    created_by: currentUser?.email || ''
+  };
+
+  if (!payload.inquiry_date || !payload.client_name || !payload.project_name) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte Anfragedatum, Kunde und Bauvorhaben/Projektname ausfüllen.';
+    return;
+  }
+
+  st.style.color = '#fff';
+  st.textContent = 'Lege Anfrage & Google-Drive-Ordner an...';
+
+  try {
+    const res = await fetch(INQUIRY_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Unbekannter Fehler im Apps Script');
+
+    st.style.color = 'var(--ok)';
+    st.innerHTML = `Anfrage eingetragen &amp; Ordner erstellt! <a href="${json.folderUrl}" target="_blank" style="color:#48c9b0;text-decoration:underline;">Ordner öffnen</a>`;
+
+    document.getElementById('inqClient').value = '';
+    document.getElementById('inqContactPerson').value = '';
+    document.getElementById('inqContactInfo').value = '';
+    document.getElementById('inqProject').value = '';
+    document.getElementById('inqLocation').value = '';
+    document.getElementById('inqDeadline').value = '';
+    document.getElementById('inqVolume').value = '';
+    document.getElementById('inqTrade').value = '';
+    document.getElementById('inqNotes').value = '';
+  } catch (err) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Fehler beim Anlegen: ' + err.message;
   }
 }
 
@@ -537,18 +915,33 @@ async function handleLogout() {
   await sb.auth.signOut();
   currentUser = null;
   isAdmin = false;
+  canSeeInquiry = false;
   document.getElementById('appArea').style.display = 'none';
   document.getElementById('loginCard').style.display = 'block';
 }
 
 function setLoggedInUser(user) {
   currentUser = user;
-  isAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
+  const emailLower = (user.email || '').toLowerCase();
+  isAdmin = ADMIN_EMAILS.includes(emailLower);
+  canSeeInquiry = INQUIRY_EMAILS.includes(emailLower);
+
   document.getElementById('loginCard').style.display = 'none';
   document.getElementById('appArea').style.display = 'block';
   document.getElementById('userEmailLabel').textContent = user.email;
   document.getElementById('adminBadge').style.display = isAdmin ? 'inline-block' : 'none';
   document.getElementById('workDate').disabled = !isAdmin;
+  document.getElementById('tabBtnInquiry').style.display = canSeeInquiry ? 'block' : 'none';
+
+  if (emailLower.includes('tobias')) {
+    document.getElementById('inqAssignee').value = 'Tobias Hanika';
+  } else if (emailLower.includes('paul')) {
+    document.getElementById('inqAssignee').value = 'Paul Frank';
+  } else {
+    document.getElementById('inqAssignee').value = 'Andre Schmidt';
+  }
+
+  switchTab('report');
   loadProjects();
   renderCrew();
 }
@@ -709,7 +1102,7 @@ function createEmptyLvItem() {
       daily_qty: '',
       unit: 'm',
       location: '',
-      photos: [] // bis zu 5 Fotos: { blob, dataUrl }
+      photos: []
     },
     regie: {
       client_name: '',
@@ -1092,3 +1485,4 @@ async function saveAll() {
 </script>
 </body>
 </html>
+
