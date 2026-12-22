@@ -643,7 +643,6 @@ async function loadBlOverview() {
       return pCmp !== 0 ? pCmp : x.pos_number.localeCompare(y.pos_number);
     });
 
-    // Projekt-Filter befüllen
     const filterSel = document.getElementById('blProjectFilter');
     const prev = filterSel.value;
     const uniqueProjects = [...new Set(blCachedItems.map(i => i.project_number))];
