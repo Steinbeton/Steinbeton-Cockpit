@@ -239,7 +239,7 @@
         </div>
         <div class="row">
           <div class="field" style="flex:2; min-width:170px;">
-            <label>Schadfahrzeug / Baumaschine *</label>
+            <label>Schadfahrzeug / Baumaschine / Bauvorhaben *</label>
             <select id="defAsset"></select>
           </div>
           <div class="field" style="min-width:150px;">
@@ -560,12 +560,34 @@ document.getElementById('inqDate').value = todayIso;
 document.getElementById('absStart').value = todayIso;
 document.getElementById('absEnd').value = todayIso;
 
-(function initDefectDropdown() {
+function updateDefectDropdown() {
   const sel = document.getElementById('defAsset');
   if (!sel) return;
-  const opts = ['Sonstiges / Baustelle', ...MACHINES];
-  sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
-})();
+  const currentVal = sel.value;
+
+  const projectOpts = availableProjects
+    .map(p => `<option value="BV: ${p.project_number} – ${p.name}">${p.project_number} – ${p.name}</option>`)
+    .join('');
+
+  const machineOpts = MACHINES
+    .map(m => `<option value="${m}">${m}</option>`)
+    .join('');
+
+  sel.innerHTML = `
+    <optgroup label="Allgemein">
+      <option value="Sonstiges / Baustelle">Sonstiges / Baustelle</option>
+    </optgroup>
+    <optgroup label="🏗️ Bauvorhaben / Baustellen">
+      ${projectOpts}
+    </optgroup>
+    <optgroup label="🚜 Fahrzeuge &amp; Baumaschinen">
+      ${machineOpts}
+    </optgroup>
+  `;
+
+  if (currentVal) sel.value = currentVal;
+}
+updateDefectDropdown();
 
 function switchTab(tab) {
   document.getElementById('tabReport').style.display = tab === 'report' ? 'block' : 'none';
@@ -1012,7 +1034,9 @@ async function submitInquiry() {
     if (!json.ok) throw new Error(json.error || 'Unbekannter Fehler im Apps Script');
 
     st.style.color = 'var(--ok)';
-    st.innerHTML = `Anfrage eingetragen &amp; Ordner erstellt! <a href="${json.folderUrl}" target="_blank" style="color:#48c9b0;text-decoration:underline;">Ordner öffnen</a>`;
+    st.innerHTML = json.folderUrl
+      ? `Anfrage eingetragen &amp; Ordner erstellt! <a href="${json.folderUrl}" target="_blank" style="color:#48c9b0;text-decoration:underline;">Ordner öffnen</a>`
+      : `Anfrage erfolgreich weitergeleitet!`;
 
     document.getElementById('inqClient').value = '';
     document.getElementById('inqContactPerson').value = '';
@@ -1290,6 +1314,7 @@ async function loadProjects() {
   }
   if (projects.length === 0) addProject();
   renderProjects();
+  updateDefectDropdown();
 }
 
 function calcBreakMinutes(bruttoMin) {
