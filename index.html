@@ -508,13 +508,23 @@
               <option value="ALL">Alle Projekte anzeigen</option>
             </select>
           </div>
-          <div class="field" style="max-width:180px;">
-            <label>Status-Filter</label>
-            <select id="blStatusFilter" onchange="renderBlOverview()">
-              <option value="ALL">Alle Projekte</option>
-              <option value="WARN">Nur Orange &amp; Rot</option>
-              <option value="RED">Nur Rot (&gt; 110 %)</option>
-            </select>
+          <div class="field" style="max-width:200px; position:relative;">
+            <label>Status-Filter (Mehrfachauswahl)</label>
+            <button type="button" id="blStatusBtn" class="btn-light" style="width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center; border:1px solid #3a3a3a; background:#222222; font-weight:400;" onclick="toggleBlStatusMenu()">
+              <span id="blStatusLabel">Alle (Grün, Orange, Rot)</span>
+              <span>▾</span>
+            </button>
+            <div id="blStatusMenu" style="display:none; position:absolute; top:100%; left:0; right:0; background:#1c1c1c; border:1px solid #444; border-radius:8px; padding:8px; z-index:50; margin-top:4px; box-shadow:0 8px 20px rgba(0,0,0,0.6);">
+              <label class="ma-check" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
+                <input type="checkbox" value="green" class="bl-status-chk" checked onchange="onBlStatusChange()" /> 🟢 Grün (&lt; 90 %)
+              </label>
+              <label class="ma-check" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
+                <input type="checkbox" value="orange" class="bl-status-chk" checked onchange="onBlStatusChange()" /> 🟠 Orange (90–110 %)
+              </label>
+              <label class="ma-check" style="width:100%; justify-content:flex-start;">
+                <input type="checkbox" value="red" class="bl-status-chk" checked onchange="onBlStatusChange()" /> 🔴 Rot (&gt; 110 %)
+              </label>
+            </div>
           </div>
         </div>
         <div id="blSummaryContainer" style="color:#bbb; font-size:0.88rem; margin-top:10px;">Lade Auswertung...</div>
@@ -692,6 +702,33 @@ function getVobClass(pct) {
   if (pct >= 90) return 'orange';
   return 'green';
 }
+
+function toggleBlStatusMenu() {
+  const menu = document.getElementById('blStatusMenu');
+  if (menu) menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function onBlStatusChange() {
+  const checked = Array.from(document.querySelectorAll('.bl-status-chk:checked')).map(c => c.value);
+  const lbl = document.getElementById('blStatusLabel');
+  if (lbl) {
+    if (checked.length === 3) lbl.textContent = 'Alle (Grün, Orange, Rot)';
+    else if (checked.length === 0) lbl.textContent = 'Keine ausgewählt';
+    else {
+      const names = { green: 'Grün', orange: 'Orange', red: 'Rot' };
+      lbl.textContent = checked.map(v => names[v]).join(', ');
+    }
+  }
+  renderBlOverview();
+}
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('blStatusMenu');
+  const btn = document.getElementById('blStatusBtn');
+  if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+    menu.style.display = 'none';
+  }
+});
 
 async function syncLiveCheckin(m) {
   if (!m.startTime) return;
@@ -935,7 +972,7 @@ async function loadBlOverview() {
 function renderBlOverview() {
   const el = document.getElementById('blSummaryContainer');
   const pFilter = document.getElementById('blProjectFilter').value;
-  const sFilter = document.getElementById('blStatusFilter').value;
+  const selectedStatuses = Array.from(document.querySelectorAll('.bl-status-chk:checked')).map(c => c.value);
 
   const projectMap = new Map();
   availableProjects.forEach(ap => {
@@ -990,8 +1027,7 @@ function renderBlOverview() {
     .sort((a, b) => a.project_number.localeCompare(b.project_number))
     .filter(p => {
       if (pFilter !== 'ALL' && p.project_number !== pFilter) return false;
-      if (sFilter === 'RED' && p.overallStatus !== 'red') return false;
-      if (sFilter === 'WARN' && p.overallStatus !== 'red' && p.overallStatus !== 'orange') return false;
+      if (!selectedStatuses.includes(p.overallStatus)) return false;
       return true;
     });
 
