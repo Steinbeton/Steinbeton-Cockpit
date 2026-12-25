@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --primary: #e67e22; --accent: #e67e22; --lv: #2980b9; --ok: #27ae60; --err: #e74c3c; --warn: #c0392b; --inq: #16a085; --abs: #8e44ad; --bl: #2980b9; --bg: #000000; }
+    :root { --primary: #e67e22; --accent: #e67e22; --lv: #2980b9; --ok: #27ae60; --err: #e74c3c; --warn: #c0392b; --inq: #16a085; --abs: #8e44ad; --bl: #2980b9; --fin: #2ecc71; --bg: #000000; }
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #000000; color: #f5f5f5; margin: 0; padding: 12px; }
     .container { max-width: 960px; margin: 0 auto; }
@@ -46,6 +46,7 @@
     .main-tab-btn.active-abs { background: var(--abs); color: #fff; border-color: var(--abs); }
     .main-tab-btn.active-inq { background: var(--inq); color: #fff; border-color: var(--inq); }
     .main-tab-btn.active-bl { background: var(--bl); color: #fff; border-color: var(--bl); }
+    .main-tab-btn.active-fin { background: var(--fin); color: #000; border-color: var(--fin); }
 
     .crew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
     .crew-item { border: 1px solid #333; border-radius: 8px; padding: 10px; background: #1c1c1c; }
@@ -85,6 +86,8 @@
     .inq-card h2 { color: #48c9b0; border-bottom-color: #1e4d42; }
     .bl-card { border: 1px solid #2980b9; background: #0f1720; }
     .bl-card h2 { color: #6bb9f0; border-bottom-color: #1f3c55; }
+    .fin-card { border: 1px solid #27ae60; background: #0d1912; }
+    .fin-card h2 { color: #6fe096; border-bottom-color: #1d4a2d; }
     .sub-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; margin-bottom: 8px; }
     .sub-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .sub-row input, .sub-row select { padding: 6px 8px; font-size: 0.85rem; }
@@ -115,16 +118,31 @@
     .pos-card.alert-orange { border-color: #e67e22; background: #221a10; }
     .pos-card.alert-green { border-color: #27ae60; background: #102016; }
 
-    /* Aufklappbare Projekt-Karten (VOB) */
+    /* KPI-Karten (Projektfinanzen Gesamtübersicht) */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi-box { background: #161d19; border: 2px solid #2a3a30; border-radius: 8px; padding: 12px; text-align: center; }
+    .kpi-label { font-size: 0.78rem; color: #aaa; margin-bottom: 4px; }
+    .kpi-val { font-size: 1.3rem; font-weight: 800; }
+    .kpi-green { color: #2ecc71; }
+    .kpi-red { color: #e74c3c; }
+    .kpi-orange { color: #f39c12; }
+
+    /* Aufklappbare Projekt-Karten (VOB & Projektfinanzen) */
     details.proj-accordion { border-radius: 8px; margin-bottom: 10px; border: 1px solid #2c4a66; background: #111820; overflow: hidden; }
-    details.proj-accordion.status-green { border-left: 5px solid #27ae60; border-color: #1e4620; }
+    details.proj-accordion.status-green { border-left: 5px solid #27ae60; border-color: #1e4620; background: #101b14; }
     details.proj-accordion.status-orange { border-left: 5px solid #e67e22; border-color: #6b3d00; background: #1d160e; }
     details.proj-accordion.status-red { border-left: 5px solid #e74c3c; border-color: #6e221b; background: #221212; }
     details.proj-accordion summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; user-select: none; }
     details.proj-accordion summary::-webkit-details-marker { display: none; }
     details.proj-accordion .proj-body { padding: 0 12px 12px; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 2px; padding-top: 10px; }
 
-    #status, #defectStatus, #absStatus, #inqStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
+    .fin-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .fin-mini { background: #181818; border: 1px solid #333; border-radius: 6px; padding: 8px; }
+    .fin-mini span { display: block; font-size: 0.72rem; color: #aaa; }
+    .fin-mini strong { font-size: 0.92rem; color: #fff; }
+    .fin-form-box { background: #161616; border: 1px dashed #444; border-radius: 8px; padding: 10px; margin-top: 10px; }
+
+    #status, #defectStatus, #absStatus, #inqStatus, #finStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
 <body>
@@ -185,6 +203,7 @@
       <button type="button" id="tabBtnAbsence" class="main-tab-btn" onclick="switchTab('absence')">📅 Abwesenheit</button>
       <button type="button" id="tabBtnInquiry" class="main-tab-btn" style="display:none;" onclick="switchTab('inquiry')">📥 Anfragen</button>
       <button type="button" id="tabBtnBl" class="main-tab-btn" style="display:none;" onclick="switchTab('bl')">📊 Bauleitung</button>
+      <button type="button" id="tabBtnFin" class="main-tab-btn" style="display:none;" onclick="switchTab('fin')">💶 Projektfinanzen</button>
     </div>
 
     <!-- REITER 1: TAGESBERICHT -->
@@ -570,6 +589,76 @@
       </div>
     </div>
 
+    <!-- REITER 6: PROJEKTFINANZEN / NACHKALKULATION (NACH JAHREN GETRENNT) -->
+    <div id="tabFin" style="display:none;">
+      <div class="card fin-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">💶 Projektfinanzen &amp; Nachkalkulation</h2>
+          <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadProjectFinances()">🔄 Aktualisieren</button>
+        </div>
+
+        <!-- JAHRES-ÜBERSICHT (2027, 2026 + DROPDOWN FÜR ÄLTERE JAHRE) -->
+        <div class="kpi-grid" style="margin-bottom:10px;">
+          <div class="kpi-box" id="finYearCard2027" style="cursor:pointer;" onclick="selectFinYear('2027')">
+            <div class="kpi-label">📅 Jahr 2027 (Gewinn € / %)</div>
+            <div class="kpi-val" id="finYear2027Euro">0,00 €</div>
+            <div style="font-size:0.86rem; font-weight:700; margin-top:2px;" id="finYear2027Pct">0,0 %</div>
+          </div>
+          <div class="kpi-box" id="finYearCard2026" style="cursor:pointer;" onclick="selectFinYear('2026')">
+            <div class="kpi-label">📅 Jahr 2026 (Gewinn € / %)</div>
+            <div class="kpi-val" id="finYear2026Euro">0,00 €</div>
+            <div style="font-size:0.86rem; font-weight:700; margin-top:2px;" id="finYear2026Pct">0,0 %</div>
+          </div>
+          <div class="kpi-box" style="display:flex; flex-direction:column; justify-content:center; gap:6px;">
+            <div class="kpi-label">Ältere Jahre</div>
+            <select id="finOlderYearSelect" onchange="if(this.value) selectFinYear(this.value)" style="font-size:0.86rem; padding:6px;">
+              <option value="">Älteres Jahr wählen...</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label" id="finTotalProfitLabel">Kumulierter Gewinn</div>
+            <div class="kpi-val" id="finTotalProfitVal">0,00 €</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Durchschnittsgewinn (%)</div>
+            <div class="kpi-val" id="finAvgPctVal">0,0 %</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label" id="finTotalHoursLabel">Gesamtstunden (2027)</div>
+            <div class="kpi-val" style="color:#fff;" id="finTotalHoursVal">0,00 Std.</div>
+          </div>
+        </div>
+
+        <div class="row" style="align-items:center; margin-bottom:12px;">
+          <div class="field" style="max-width:220px;">
+            <label>Kalkulatorischer Stundensatz (€/Std.)</label>
+            <input type="number" id="finHourlyRate" step="0.5" min="0" value="55" onchange="saveFinHourlyRate(this.value)" />
+          </div>
+          <div style="font-size:0.78rem; color:#aaa; flex:1; padding-top:14px;">
+            Farbmarkierung:
+            <span class="vob-pill red">&lt; 0 % Verlust</span>
+            <span class="vob-pill orange">0,00–15 %</span>
+            <span class="vob-pill green">&gt; 15 %</span>
+          </div>
+        </div>
+
+        <div id="finStatus"></div>
+        <div id="finProjectsContainer" style="color:#bbb; font-size:0.88rem; margin-top:10px;">Lade Projektfinanzen...</div>
+      </div>
+
+      <!-- BETRIEBSAUSGABEN-DASHBOARD FÜR DAS GEWÄHLTE JAHR -->
+      <div class="card fin-card">
+        <h2 id="finExpensesTitle" style="margin-bottom:10px;">📊 Betriebsausgaben-Dashboard (2027)</h2>
+        <div id="finExpensesContainer" style="color:#bbb; font-size:0.88rem;">Lade Betriebsausgaben...</div>
+      </div>
+    </div>
+
   </div>
 
 </div>
@@ -588,6 +677,7 @@ let sessionCheckTimer = null;
 const INQUIRY_SCRIPT_URL = 'DEINE_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
 
 const PHOTO_BUCKET = 'baustellenfotos';
+const FIN_RATE_KEY = 'steinbeton_fin_hourly_rate';
 
 const ADMIN_EMAILS = [
   'andre.schmidt@steinbeton.de',
@@ -633,15 +723,19 @@ const MACHINES = [
 
 const UNITS = ['m', 'm²', 'm³', 'to', 'kg', 'Stk', 'l', 'Sack', 'Psch'];
 
-// Projekte ohne LV, die in der VOB-Überwachung ausgeblendet werden
+const EXPENSE_PREFIXES = ['Kraftstoff', 'KFZ-Reparatur', 'KFZ', 'Baumaschinen', 'Versicherungen', 'BG Bau', 'SOKA', 'Sonstiges', 'Generell'];
+
+// Projekte ohne LV, die in VOB-Überwachung & Projektfinanzen ausgeblendet werden
 const isExcludedFromVob = (num) => {
-  const n = (num || '').toUpperCase();
-  return n.startsWith('ANF') ||
-         n === '0000-HOF' ||
-         n === '0001-BERUFSSCHULE' ||
-         n === '0002-HANDWERKSKAMMER' ||
-         n === '0003-BA-STUDIUM' ||
-         n === '0004-SCHULUNG';
+  const n = (num || '').trim();
+  const nu = n.toUpperCase();
+  if (nu.startsWith('ANF') ||
+      nu === '0000-HOF' ||
+      nu === '0001-BERUFSSCHULE' ||
+      nu === '0002-HANDWERKSKAMMER' ||
+      nu === '0003-BA-STUDIUM' ||
+      nu === '0004-SCHULUNG') return true;
+  return EXPENSE_PREFIXES.some(pref => nu.startsWith(pref.toUpperCase()));
 };
 
 let currentUser = null;
@@ -656,12 +750,35 @@ let absPhotos = [];
 let inqPhotos = [];
 let blCachedItems = [];
 let machineLocCache = [];
+let finHoursByProject = {};
+let finAllocsCache = [];
+let finEntriesCache = [];
+let selectedFinYear = '2027';
 
 const todayIso = new Date().toISOString().slice(0, 10);
 document.getElementById('workDate').value = todayIso;
 document.getElementById('inqDate').value = todayIso;
 document.getElementById('absStart').value = todayIso;
 document.getElementById('absEnd').value = todayIso;
+
+function getFinHourlyRate() {
+  const stored = Number(localStorage.getItem(FIN_RATE_KEY));
+  return !isNaN(stored) && stored >= 0 ? stored : 55;
+}
+
+function saveFinHourlyRate(val) {
+  const num = Number(val);
+  if (!isNaN(num) && num >= 0) {
+    localStorage.setItem(FIN_RATE_KEY, String(num));
+    renderProjectFinances();
+  }
+}
+
+document.getElementById('finHourlyRate').value = getFinHourlyRate();
+
+function formatEuro(num) {
+  return Number(num || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
 
 function isSessionExpired() {
   const loginTime = Number(localStorage.getItem(LOGIN_TIME_KEY) || 0);
@@ -713,18 +830,21 @@ function switchTab(tab) {
   document.getElementById('tabAbsence').style.display = tab === 'absence' ? 'block' : 'none';
   document.getElementById('tabInquiry').style.display = tab === 'inquiry' ? 'block' : 'none';
   document.getElementById('tabBl').style.display = tab === 'bl' ? 'block' : 'none';
+  document.getElementById('tabFin').style.display = tab === 'fin' ? 'block' : 'none';
 
   document.getElementById('tabBtnReport').className = 'main-tab-btn' + (tab === 'report' ? ' active' : '');
   document.getElementById('tabBtnDefect').className = 'main-tab-btn' + (tab === 'defect' ? ' active-defect' : '');
   document.getElementById('tabBtnAbsence').className = 'main-tab-btn' + (tab === 'absence' ? ' active-abs' : '');
   document.getElementById('tabBtnInquiry').className = 'main-tab-btn' + (tab === 'inquiry' ? ' active-inq' : '');
   document.getElementById('tabBtnBl').className = 'main-tab-btn' + (tab === 'bl' ? ' active-bl' : '');
+  document.getElementById('tabBtnFin').className = 'main-tab-btn' + (tab === 'fin' ? ' active-fin' : '');
 
   if (tab === 'defect' && !document.getElementById('defTime').value) {
     document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
   }
   if (tab === 'absence') loadAbsences();
   if (tab === 'bl') loadBlOverview();
+  if (tab === 'fin') loadProjectFinances();
 }
 
 function getVobClass(pct) {
@@ -760,6 +880,467 @@ document.addEventListener('click', (e) => {
     menu.style.display = 'none';
   }
 });
+
+// === PROJEKTFINANZEN / NACHKALKULATION (NACH JAHREN GETRENNT) ===
+function selectFinYear(year) {
+  selectedFinYear = String(year);
+  const sel = document.getElementById('finOlderYearSelect');
+  if (sel && (selectedFinYear === '2027' || selectedFinYear === '2026')) sel.value = '';
+
+  const c27 = document.getElementById('finYearCard2027');
+  const c26 = document.getElementById('finYearCard2026');
+  if (c27) c27.style.borderColor = selectedFinYear === '2027' ? '#2ecc71' : '#2a3a30';
+  if (c26) c26.style.borderColor = selectedFinYear === '2026' ? '#2ecc71' : '#2a3a30';
+
+  renderProjectFinances();
+}
+
+function calcYearStats(year, rate) {
+  const hrsMap = {};
+  finAllocsCache.forEach(r => {
+    if (!r.project_number || isExcludedFromVob(r.project_number)) return;
+    if (String(r.work_date || '').startsWith(year)) {
+      hrsMap[r.project_number] = (hrsMap[r.project_number] || 0) + Number(r.total_hours || 0);
+    }
+  });
+
+  const revMap = {};
+  const costMap = {};
+  finEntriesCache.forEach(e => {
+    if (!e.project_number || isExcludedFromVob(e.project_number)) return;
+    if (String(e.entry_date || '').startsWith(year)) {
+      const amt = Number(e.amount || 0);
+      if (e.entry_type === 'ausgang') revMap[e.project_number] = (revMap[e.project_number] || 0) + amt;
+      else costMap[e.project_number] = (costMap[e.project_number] || 0) + amt;
+    }
+  });
+
+  const allP = new Set([...Object.keys(hrsMap), ...Object.keys(revMap), ...Object.keys(costMap)]);
+  let profitSum = 0;
+  let totalHours = 0;
+  const pcts = [];
+
+  allP.forEach(p => {
+    const h = hrsMap[p] || 0;
+    const rev = revMap[p] || 0;
+    const cost = (costMap[p] || 0) + h * rate;
+    const prof = rev - cost;
+    const pct = rev > 0 ? (prof / rev) * 100 : (cost > 0 ? -100 : 0);
+    profitSum += prof;
+    totalHours += h;
+    if (rev > 0 || cost > 0) pcts.push(pct);
+  });
+
+  const avgPct = pcts.length > 0 ? pcts.reduce((a, b) => a + b, 0) / pcts.length : 0;
+  return { profitSum, avgPct, totalHours };
+}
+
+async function loadProjectFinances() {
+  const container = document.getElementById('finProjectsContainer');
+  const st = document.getElementById('finStatus');
+  if (st) st.textContent = '';
+  container.innerHTML = 'Lade Stunden und Buchungen...';
+
+  try {
+    const [{ data: allocs, error: aErr }, { data: finRows, error: fErr }] = await Promise.all([
+      sb.from('daily_allocations').select('project_number, work_date, total_hours'),
+      sb.from('project_financials').select('*').order('entry_date', { ascending: false })
+    ]);
+    if (aErr) throw aErr;
+    if (fErr) throw fErr;
+
+    finAllocsCache = allocs || [];
+    finEntriesCache = finRows || [];
+    selectFinYear(selectedFinYear);
+  } catch (err) {
+    container.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+  }
+}
+
+function renderProjectFinances() {
+  const container = document.getElementById('finProjectsContainer');
+  if (!container) return;
+
+  const rate = getFinHourlyRate();
+
+  // Feste Jahres-Karten 2027 & 2026 live aktualisieren
+  ['2027', '2026'].forEach(yr => {
+    const st = calcYearStats(yr, rate);
+    const euroEl = document.getElementById(`finYear${yr}Euro`);
+    const pctEl = document.getElementById(`finYear${yr}Pct`);
+    if (euroEl) {
+      euroEl.textContent = formatEuro(st.profitSum);
+      euroEl.className = 'kpi-val ' + (st.profitSum >= 0 ? 'kpi-green' : 'kpi-red');
+    }
+    if (pctEl) {
+      pctEl.textContent = st.avgPct.toFixed(1) + ' %';
+      pctEl.style.color = st.avgPct < 0 ? '#e74c3c' : (st.avgPct > 15 ? '#2ecc71' : '#f39c12');
+    }
+  });
+
+  // Stunden & Buchungen für das aktuell gewählte Jahr filtern
+  finHoursByProject = {};
+  finAllocsCache.forEach(r => {
+    if (r.project_number && String(r.work_date || '').startsWith(selectedFinYear)) {
+      finHoursByProject[r.project_number] = (finHoursByProject[r.project_number] || 0) + Number(r.total_hours || 0);
+    }
+  });
+  const activeEntries = finEntriesCache.filter(e => String(e.entry_date || '').startsWith(selectedFinYear));
+
+  const projMap = new Map();
+  availableProjects.forEach(ap => {
+    if (isExcludedFromVob(ap.project_number)) return;
+    projMap.set(ap.project_number, {
+      project_number: ap.project_number,
+      name: ap.name,
+      hours: Number(finHoursByProject[ap.project_number] || 0),
+      entries: []
+    });
+  });
+
+  Object.keys(finHoursByProject).forEach(pNum => {
+    if (isExcludedFromVob(pNum)) return;
+    if (!projMap.has(pNum)) {
+      projMap.set(pNum, {
+        project_number: pNum,
+        name: pNum,
+        hours: Number(finHoursByProject[pNum] || 0),
+        entries: []
+      });
+    }
+  });
+
+  activeEntries.forEach(e => {
+    if (isExcludedFromVob(e.project_number)) return;
+    if (!projMap.has(e.project_number)) {
+      projMap.set(e.project_number, {
+        project_number: e.project_number,
+        name: e.project_number,
+        hours: Number(finHoursByProject[e.project_number] || 0),
+        entries: []
+      });
+    }
+    projMap.get(e.project_number).entries.push(e);
+  });
+
+  const sortedProjects = [...projMap.values()].sort((a, b) => a.project_number.localeCompare(b.project_number));
+
+  let totalProfitEuro = 0;
+  let totalHoursAll = 0;
+  const pctList = [];
+
+  const cardsHtml = sortedProjects.map(p => {
+    const personalCost = p.hours * rate;
+    let materialCost = 0;
+    let lagerCost = 0;
+    let revenue = 0;
+
+    p.entries.forEach(e => {
+      const amt = Number(e.amount || 0);
+      if (e.entry_type === 'eingang') materialCost += amt;
+      else if (e.entry_type === 'hofmaterial') lagerCost += amt;
+      else if (e.entry_type === 'ausgang') revenue += amt;
+    });
+
+    const totalCost = personalCost + materialCost + lagerCost;
+    const profit = revenue - totalCost;
+    const profitPct = revenue > 0 ? (profit / revenue) * 100 : (totalCost > 0 ? -100 : 0);
+
+    totalProfitEuro += profit;
+    totalHoursAll += p.hours;
+    if (revenue > 0 || totalCost > 0) pctList.push(profitPct);
+
+    // Farbliche Markierung: < 0% = rot / 0.00% bis 15% = orange / > 15% = grün
+    let statusCls = 'orange';
+    if (profitPct < 0) statusCls = 'red';
+    else if (profitPct > 15) statusCls = 'green';
+
+    const typeLabel = {
+      eingang: 'Material / Rechnung',
+      hofmaterial: 'Lager / Hof',
+      ausgang: 'Ausgangsrechnung'
+    };
+
+    const entriesTable = p.entries.length === 0
+      ? '<div style="color:#888; font-size:0.82rem; margin-top:6px;">Noch keine Rechnungen oder Lagerbuchungen für ' + selectedFinYear + '.</div>'
+      : `
+        <table class="summary-table" style="font-size:0.8rem;">
+          <thead>
+            <tr><th>Datum</th><th>Typ</th><th>Bezeichnung</th><th>Betrag</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            ${p.entries.map(e => `
+              <tr>
+                <td>${formatDateDE(e.entry_date)}</td>
+                <td><span class="badge ${e.entry_type === 'ausgang' ? 'badge-ok' : ''}">${typeLabel[e.entry_type] || e.entry_type}</span></td>
+                <td>
+                  ${e.title}
+                  ${e.pos_number ? `<br/><span style="color:#999;font-size:0.72rem;">Pos. ${e.pos_number}</span>` : ''}
+                  ${e.pdf_url ? `<br/><a href="${e.pdf_url}" target="_blank" style="color:#6bb9f0;font-size:0.72rem;text-decoration:underline;">PDF öffnen</a>` : ''}
+                </td>
+                <td style="white-space:nowrap; font-weight:700; color:${e.entry_type === 'ausgang' ? '#8be08e' : '#f5f5f5'};">${formatEuro(e.amount)}</td>
+                <td>
+                  ${e.entry_type === 'eingang'
+                    ? `<button type="button" class="badge ${e.is_paid ? 'badge-ok' : 'badge-warn'}" style="cursor:pointer;border:none;" onclick="toggleFinPaid('${e.id}', ${e.is_paid ? 'false' : 'true'})">${e.is_paid ? 'Bezahlt' : 'Offen'}</button>`
+                    : '–'}
+                </td>
+                <td><button type="button" class="btn-light" style="padding:2px 6px; font-size:0.72rem;" onclick="deleteFinEntry('${e.id}')">✕</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+    const safeId = p.project_number.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    return `
+      <details class="proj-accordion status-${statusCls}">
+        <summary>
+          <div>
+            <strong style="color:#fff;">${p.project_number}</strong>
+            <span style="color:#ccc; font-size:0.86rem;"> – ${p.name}</span>
+            <span style="font-size:0.78rem; color:#aaa; margin-left:6px;">(${p.hours.toFixed(2)} Std.)</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <span style="font-weight:700; font-size:0.86rem; color:${profit < 0 ? '#ff9a9a' : (statusCls === 'green' ? '#8be08e' : '#ffb84d')};">${formatEuro(profit)}</span>
+            <span class="vob-pill ${statusCls}">${profitPct.toFixed(1)} %</span>
+          </div>
+        </summary>
+        <div class="proj-body">
+          <div class="fin-summary-grid">
+            <div class="fin-mini"><span>Stunden (${selectedFinYear})</span><strong>${p.hours.toFixed(2)} Std.</strong></div>
+            <div class="fin-mini"><span>Personal (${rate.toFixed(2)} €/h)</span><strong>${formatEuro(personalCost)}</strong></div>
+            <div class="fin-mini"><span>Material / Rechnungen</span><strong>${formatEuro(materialCost)}</strong></div>
+            <div class="fin-mini"><span>Lager / Hofmaterial</span><strong>${formatEuro(lagerCost)}</strong></div>
+            <div class="fin-mini"><span>Aufwand gesamt</span><strong>${formatEuro(totalCost)}</strong></div>
+            <div class="fin-mini"><span>Ausgangsrechnungen</span><strong style="color:#8be08e;">${formatEuro(revenue)}</strong></div>
+          </div>
+
+          ${entriesTable}
+
+          <div class="fin-form-box">
+            <div style="font-size:0.8rem; font-weight:700; color:#ddd; margin-bottom:6px;">+ Neue Buchung für ${p.project_number} hinzufügen</div>
+            <div class="row" style="margin-bottom:6px;">
+              <div class="field" style="min-width:140px;">
+                <label>Art</label>
+                <select id="fin_type_${safeId}">
+                  <option value="ausgang">Ausgangsrechnung (Erlös)</option>
+                  <option value="hofmaterial">Lager / Hofmaterial</option>
+                  <option value="eingang">Material / Eingangsrechnung</option>
+                </select>
+              </div>
+              <div class="field" style="max-width:140px;">
+                <label>Datum</label>
+                <input type="date" id="fin_date_${safeId}" value="${todayIso}" />
+              </div>
+              <div class="field" style="max-width:95px;">
+                <label>Pos.-Nr.</label>
+                <input type="text" id="fin_pos_${safeId}" placeholder="optional" />
+              </div>
+            </div>
+            <div class="row" style="margin-bottom:0;">
+              <div class="field" style="flex:2; min-width:150px;">
+                <label>Bezeichnung / Lieferant *</label>
+                <input type="text" id="fin_title_${safeId}" placeholder="z. B. 1. Abschlag oder Schotter Hof" />
+              </div>
+              <div class="field" style="max-width:130px;">
+                <label>Netto (€) *</label>
+                <input type="number" step="0.01" id="fin_amount_${safeId}" placeholder="0.00" />
+              </div>
+              <button type="button" class="btn-ok" style="height:36px;" onclick="addFinEntry('${p.project_number}', '${safeId}')">Speichern</button>
+            </div>
+          </div>
+        </div>
+      </details>
+    `;
+  }).join('');
+
+  const avgPct = pctList.length > 0 ? (pctList.reduce((a, b) => a + b, 0) / pctList.length) : 0;
+
+  const profitLabelEl = document.getElementById('finTotalProfitLabel');
+  const profitValEl = document.getElementById('finTotalProfitVal');
+  if (profitLabelEl && profitValEl) {
+    if (totalProfitEuro >= 0) {
+      profitLabelEl.textContent = `Kumulierter Gewinn (${selectedFinYear})`;
+      profitValEl.className = 'kpi-val kpi-green';
+    } else {
+      profitLabelEl.textContent = `Kumulierter Verlust (${selectedFinYear})`;
+      profitValEl.className = 'kpi-val kpi-red';
+    }
+    profitValEl.textContent = formatEuro(totalProfitEuro);
+  }
+
+  const avgPctEl = document.getElementById('finAvgPctVal');
+  if (avgPctEl) {
+    avgPctEl.textContent = avgPct.toFixed(1) + ' %';
+    avgPctEl.className = 'kpi-val ' + (avgPct < 0 ? 'kpi-red' : (avgPct > 15 ? 'kpi-green' : 'kpi-orange'));
+  }
+
+  const totalHrsLbl = document.getElementById('finTotalHoursLabel');
+  const totalHrsEl = document.getElementById('finTotalHoursVal');
+  if (totalHrsLbl) totalHrsLbl.textContent = `Gesamtstunden (${selectedFinYear})`;
+  if (totalHrsEl) totalHrsEl.textContent = totalHoursAll.toFixed(2) + ' Std.';
+
+  container.innerHTML = sortedProjects.length === 0
+    ? `<div style="color:#888;">Keine aktiven Bauprojekte für ${selectedFinYear} gefunden.</div>`
+    : cardsHtml;
+
+  renderExpensesDashboard(activeEntries);
+}
+
+function renderExpensesDashboard(activeEntries) {
+  const titleEl = document.getElementById('finExpensesTitle');
+  const el = document.getElementById('finExpensesContainer');
+  if (!el) return;
+  if (titleEl) titleEl.textContent = `📊 Betriebsausgaben-Dashboard (${selectedFinYear})`;
+
+  const groups = {
+    'Kraftstoff': { total: 0, items: [] },
+    'KFZ-Reparatur': { total: 0, items: [], byPlate: {} },
+    'Baumaschinen': { total: 0, items: [] },
+    'Versicherungen': { total: 0, items: [] },
+    'BG Bau': { total: 0, items: [] },
+    'SOKA': { total: 0, items: [] },
+    'Sonstiges': { total: 0, items: [] }
+  };
+
+  activeEntries.forEach(e => {
+    if (e.entry_type !== 'eingang') return;
+    const pn = String(e.project_number || '').trim();
+    if (!isExcludedFromVob(pn)) return; // Baustellen-Rechnungen sind oben
+
+    let cat = 'Sonstiges';
+    let plate = 'Ohne Kennzeichen';
+    const pnUp = pn.toUpperCase();
+    if (pnUp.startsWith('KRAFTSTOFF')) {
+      cat = 'Kraftstoff';
+      plate = pn.replace(/^Kraftstoff\s*/i, '').trim() || 'Ohne Kennzeichen';
+    } else if (pnUp.startsWith('KFZ')) {
+      cat = 'KFZ-Reparatur';
+      plate = pn.replace(/^KFZ(-Reparatur)?\s*/i, '').trim() || 'Ohne Kennzeichen';
+    } else if (pnUp.startsWith('BAUMASCHINEN')) cat = 'Baumaschinen';
+    else if (pnUp.startsWith('VERSICHERUNGEN')) cat = 'Versicherungen';
+    else if (pnUp.startsWith('BG BAU')) cat = 'BG Bau';
+    else if (pnUp.startsWith('SOKA')) cat = 'SOKA';
+
+    const amt = Number(e.amount || 0);
+    groups[cat].total += amt;
+    groups[cat].items.push(e);
+
+    if (cat === 'KFZ-Reparatur') {
+      if (!groups[cat].byPlate[plate]) groups[cat].byPlate[plate] = { total: 0, items: [] };
+      groups[cat].byPlate[plate].total += amt;
+      groups[cat].byPlate[plate].items.push(e);
+    }
+  });
+
+  const renderItemTable = (items) => {
+    if (items.length === 0) return '<div style="color:#888;font-size:0.8rem;">Keine Belege in diesem Jahr.</div>';
+    return `
+      <table class="summary-table" style="font-size:0.8rem;">
+        <tbody>
+          ${items.map(e => `
+            <tr>
+              <td style="white-space:nowrap;">${formatDateDE(e.entry_date)}</td>
+              <td>
+                ${e.title}
+                ${e.pdf_url ? `<br/><a href="${e.pdf_url}" target="_blank" style="color:#6bb9f0;font-size:0.72rem;text-decoration:underline;">PDF öffnen</a>` : ''}
+              </td>
+              <td style="white-space:nowrap; font-weight:700;">${formatEuro(e.amount)}</td>
+              <td>
+                <button type="button" class="badge ${e.is_paid ? 'badge-ok' : 'badge-warn'}" style="cursor:pointer;border:none;" onclick="toggleFinPaid('${e.id}', ${e.is_paid ? 'false' : 'true'})">${e.is_paid ? 'Bezahlt' : 'Offen'}</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  };
+
+  el.innerHTML = Object.entries(groups).map(([cat, g]) => {
+    let bodyHtml = renderItemTable(g.items);
+    if (cat === 'KFZ-Reparatur') {
+      const plates = Object.keys(g.byPlate).sort();
+      bodyHtml = plates.length === 0
+        ? '<div style="color:#888;font-size:0.8rem;">Keine KFZ-Reparaturen in diesem Jahr.</div>'
+        : plates.map(pl => `
+            <details class="proj-accordion" style="margin-bottom:6px; border-color:#3a3a3a;">
+              <summary style="padding:8px 10px;">
+                <strong>🚗 ${pl}</strong>
+                <span style="font-weight:700; color:#ffb84d;">${formatEuro(g.byPlate[pl].total)}</span>
+              </summary>
+              <div class="proj-body">${renderItemTable(g.byPlate[pl].items)}</div>
+            </details>
+          `).join('');
+    }
+    return `
+      <details class="proj-accordion" style="margin-bottom:8px; border-color:#2a3a30;">
+        <summary>
+          <strong>${cat}</strong>
+          <span style="font-weight:700; color:#fff;">${formatEuro(g.total)}</span>
+        </summary>
+        <div class="proj-body">${bodyHtml}</div>
+      </details>
+    `;
+  }).join('');
+}
+
+async function toggleFinPaid(id, newVal) {
+  try {
+    const { error } = await sb.from('project_financials').update({ is_paid: newVal }).eq('id', id);
+    if (error) throw error;
+    await loadProjectFinances();
+  } catch (err) {
+    alert('Status konnte nicht geändert werden: ' + err.message);
+  }
+}
+
+async function addFinEntry(projectNumber, safeId) {
+  const st = document.getElementById('finStatus');
+  const entry_type = document.getElementById(`fin_type_${safeId}`).value;
+  const entry_date = document.getElementById(`fin_date_${safeId}`).value || todayIso;
+  const pos_number = document.getElementById(`fin_pos_${safeId}`).value.trim() || null;
+  const title = document.getElementById(`fin_title_${safeId}`).value.trim();
+  const amount = Number(document.getElementById(`fin_amount_${safeId}`).value || 0);
+
+  if (!title || amount <= 0) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte Bezeichnung und einen Betrag größer 0 € eingeben.';
+    return;
+  }
+
+  try {
+    const { error } = await sb.from('project_financials').insert({
+      project_number: projectNumber,
+      entry_type,
+      entry_date,
+      pos_number,
+      title,
+      amount,
+      is_paid: false,
+      created_by: currentUser?.email || ''
+    });
+    if (error) throw error;
+
+    st.style.color = 'var(--ok)';
+    st.textContent = `Buchung für ${projectNumber} gespeichert!`;
+    await loadProjectFinances();
+  } catch (err) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Fehler beim Speichern: ' + err.message;
+  }
+}
+
+async function deleteFinEntry(id) {
+  if (!confirm('Diese Buchung wirklich löschen?')) return;
+  try {
+    const { error } = await sb.from('project_financials').delete().eq('id', id);
+    if (error) throw error;
+    await loadProjectFinances();
+  } catch (err) {
+    alert('Fehler beim Löschen: ' + err.message);
+  }
+}
 
 async function syncLiveCheckin(m) {
   if (!m.startTime) return;
@@ -1046,7 +1627,6 @@ function renderBlOverview() {
     else if (posStatus === 'orange') proj.cntOrange++;
     else proj.cntGreen++;
 
-    // Projekt-Ampel: Rot sobald eine Position rot ist, sonst Orange sobald eine orange ist, sonst Grün
     if (proj.cntRed > 0) proj.overallStatus = 'red';
     else if (proj.cntOrange > 0) proj.overallStatus = 'orange';
     else proj.overallStatus = 'green';
@@ -1750,6 +2330,7 @@ function setLoggedInUser(user) {
   document.getElementById('workDate').disabled = !canSeeBl;
   document.getElementById('tabBtnInquiry').style.display = canSeeInquiry ? 'block' : 'none';
   document.getElementById('tabBtnBl').style.display = canSeeBl ? 'block' : 'none';
+  document.getElementById('tabBtnFin').style.display = canSeeBl ? 'block' : 'none';
   document.getElementById('absSummaryCard').style.display = canSeeBl ? 'block' : 'none';
   document.getElementById('absListTitle').textContent = canSeeBl
     ? '📋 Alle Anträge & Meldungen'
