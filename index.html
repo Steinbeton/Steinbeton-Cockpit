@@ -452,7 +452,7 @@
       </div>
     </div>
 
-    <!-- REITER 5: BAULEITUNG – LIVE-STEMPELUHR, VOB-AUSWERTUNG & LOGINS (NUR ADMIN & BAULEITER) -->
+    <!-- REITER 5: BAULEITUNG – LIVE-STEMPELUHR, GERÄTESTANDORTE, VOB-AUSWERTUNG & LOGINS -->
     <div id="tabBl" style="display:none;">
 
       <!-- LIVE-STEMPELUHR (HEUTE EINGESTEMPELT) -->
@@ -462,6 +462,20 @@
           <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadLiveCheckins()">🔄 Aktualisieren</button>
         </div>
         <div id="liveCheckinsContainer" style="color:#bbb; font-size:0.86rem;">Lade Live-Stempeluhr...</div>
+      </div>
+
+      <!-- BAUGERÄTE & BAUMASCHINEN – STANDORTE -->
+      <div class="card bl-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">🚜 Baugeräte &amp; Baumaschinen – Standorte</h2>
+          <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadMachineLocations()">🔄 Aktualisieren</button>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field">
+            <input type="text" id="machineSearch" placeholder="Suche nach Gerät, Baustelle oder Lager..." oninput="renderMachineLocations()" />
+          </div>
+        </div>
+        <div id="machineLocationsContainer" style="color:#bbb; font-size:0.86rem;">Lade Gerätestandorte...</div>
       </div>
 
       <!-- VOB-ÜBERWACHUNG -->
@@ -578,6 +592,7 @@ let projects = [];
 let defectPhotos = [];
 let absPhotos = [];
 let blCachedItems = [];
+let machineLocCache = [];
 
 const todayIso = new Date().toISOString().slice(0, 10);
 document.getElementById('workDate').value = todayIso;
@@ -726,8 +741,107 @@ async function loadLiveCheckins() {
   }
 }
 
+async function loadMachineLocations() {
+  const el = document.getElementById('machineLocationsContainer');
+  if (!el) return;
+  try {
+    const { data, error } = await sb
+      .from('daily_allocations')
+      .select('work_date, project_number, machines, created_by')
+      .not('machines', 'is', null)
+      .order('work_date', { ascending: false })
+      .limit(500);
+    if (error) throw error;
+
+    const latestMap = new Map();
+    (data || []).forEach(row => {
+      if (!row.machines) return;
+      row.machines.split(',').map(s => s.trim()).filter(Boolean).forEach(mName => {
+        if (!latestMap.has(mName)) {
+          latestMap.set(mName, {
+            project_number: row.project_number,
+            work_date: row.work_date,
+            created_by: row.created_by
+          });
+        }
+      });
+    });
+
+    machineLocCache = MACHINES.map(name => {
+      const info = latestMap.get(name);
+      if (info) {
+        return {
+          name,
+          location: info.project_number,
+          work_date: info.work_date,
+          created_by: info.created_by || '–',
+          isLager: false
+        };
+      }
+      return {
+        name,
+        location: 'Lager',
+        work_date: null,
+        created_by: '–',
+        isLager: true
+      };
+    });
+
+    renderMachineLocations();
+  } catch (err) {
+    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+  }
+}
+
+function renderMachineLocations() {
+  const el = document.getElementById('machineLocationsContainer');
+  if (!el) return;
+  const q = (document.getElementById('machineSearch')?.value || '').trim().toLowerCase();
+
+  const filtered = machineLocCache.filter(item => {
+    if (!q) return true;
+    return item.name.toLowerCase().includes(q) ||
+      item.location.toLowerCase().includes(q) ||
+      item.created_by.toLowerCase().includes(q);
+  });
+
+  if (filtered.length === 0) {
+    el.innerHTML = '<div style="color:#888;">Keine passenden Geräte gefunden.</div>';
+    return;
+  }
+
+  el.innerHTML = `
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>Gerät / Maschine</th>
+          <th>Standort</th>
+          <th>Zuletzt gebucht</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filtered.map(item => `
+          <tr>
+            <td><strong>${item.name}</strong></td>
+            <td>
+              ${item.isLager
+                ? `<span class="badge">Lager</span>`
+                : `<span class="badge badge-ok">${item.location}</span>`}
+            </td>
+            <td style="font-size:0.8rem; color:#ccc;">
+              ${item.work_date ? formatDateDE(item.work_date) : '–'}
+              ${item.created_by && item.created_by !== '–' ? `<br/><span style="color:#888;">${item.created_by}</span>` : ''}
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
 async function loadBlOverview() {
   loadLiveCheckins();
+  loadMachineLocations();
   const el = document.getElementById('blSummaryContainer');
   el.innerHTML = 'Lade Projektdaten...';
   try {
