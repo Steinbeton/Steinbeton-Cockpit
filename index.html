@@ -593,6 +593,17 @@ const MACHINES = [
 
 const UNITS = ['m', 'm²', 'm³', 'to', 'kg', 'Stk', 'l', 'Sack', 'Psch'];
 
+// Projekte ohne LV, die in der VOB-Überwachung ausgeblendet werden
+const isExcludedFromVob = (num) => {
+  const n = (num || '').toUpperCase();
+  return n.startsWith('ANF') ||
+         n === '0000-HOF' ||
+         n === '0001-BERUFSSCHULE' ||
+         n === '0002-HANDWERKSKAMMER' ||
+         n === '0003-BA-STUDIUM' ||
+         n === '0004-SCHULUNG';
+};
+
 let currentUser = null;
 let isAdmin = false;
 let canSeeInquiry = false;
@@ -903,8 +914,8 @@ async function loadBlOverview() {
 
     const filterSel = document.getElementById('blProjectFilter');
     const prev = filterSel.value;
-    const allProjNums = new Set(availableProjects.map(p => p.project_number));
-    blCachedItems.forEach(i => allProjNums.add(i.project_number));
+    const allProjNums = new Set(availableProjects.filter(p => !isExcludedFromVob(p.project_number)).map(p => p.project_number));
+    blCachedItems.forEach(i => { if (!isExcludedFromVob(i.project_number)) allProjNums.add(i.project_number); });
     const sortedProjNums = [...allProjNums].sort();
 
     filterSel.innerHTML = `<option value="ALL">Alle Projekte (${sortedProjNums.length})</option>` +
@@ -928,6 +939,7 @@ function renderBlOverview() {
 
   const projectMap = new Map();
   availableProjects.forEach(ap => {
+    if (isExcludedFromVob(ap.project_number)) return;
     projectMap.set(ap.project_number, {
       project_number: ap.project_number,
       name: ap.name,
@@ -940,6 +952,7 @@ function renderBlOverview() {
   });
 
   blCachedItems.forEach(g => {
+    if (isExcludedFromVob(g.project_number)) return;
     if (!projectMap.has(g.project_number)) {
       projectMap.set(g.project_number, {
         project_number: g.project_number,
