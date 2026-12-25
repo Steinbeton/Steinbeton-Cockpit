@@ -103,9 +103,20 @@
     .vob-pill.orange { background: #5a3200; color: #ffb84d; }
     .vob-pill.red { background: #4d1919; color: #ff9a9a; }
     .vob-pill.none { background: #2a2a2a; color: #aaa; }
-    .pos-card { background: #141d26; border: 1px solid #243b52; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .pos-card { background: #141d26; border: 1px solid #243b52; border-radius: 8px; padding: 12px; margin-bottom: 8px; }
     .pos-card.alert-red { border-color: #e74c3c; background: #231414; }
     .pos-card.alert-orange { border-color: #e67e22; background: #221a10; }
+    .pos-card.alert-green { border-color: #27ae60; background: #102016; }
+
+    /* Aufklappbare Projekt-Karten (VOB) */
+    details.proj-accordion { border-radius: 8px; margin-bottom: 10px; border: 1px solid #2c4a66; background: #111820; overflow: hidden; }
+    details.proj-accordion.status-green { border-left: 5px solid #27ae60; border-color: #1e4620; }
+    details.proj-accordion.status-orange { border-left: 5px solid #e67e22; border-color: #6b3d00; background: #1d160e; }
+    details.proj-accordion.status-red { border-left: 5px solid #e74c3c; border-color: #6e221b; background: #221212; }
+    details.proj-accordion summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; user-select: none; }
+    details.proj-accordion summary::-webkit-details-marker { display: none; }
+    details.proj-accordion .proj-body { padding: 0 12px 12px; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 2px; padding-top: 10px; }
+
     #status, #defectStatus, #absStatus, #inqStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
@@ -452,7 +463,7 @@
       </div>
     </div>
 
-    <!-- REITER 5: BAULEITUNG – LIVE-STEMPELUHR, GERÄTESTANDORTE, VOB-AUSWERTUNG & LOGINS -->
+    <!-- REITER 5: BAULEITUNG – LIVE-STEMPELUHR, GERÄTESTANDORTE, VOB-PROJEKTAMPEL & LOGINS -->
     <div id="tabBl" style="display:none;">
 
       <!-- LIVE-STEMPELUHR (HEUTE EINGESTEMPELT) -->
@@ -478,14 +489,14 @@
         <div id="machineLocationsContainer" style="color:#bbb; font-size:0.86rem;">Lade Gerätestandorte...</div>
       </div>
 
-      <!-- VOB-ÜBERWACHUNG -->
+      <!-- VOB-ÜBERWACHUNG (AUFKLAPPBARE PROJEKT-AMPEL) -->
       <div class="card bl-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <h2 style="margin:0; border:none; padding:0;">📊 VOB-Überwachung: LV-Mengen &amp; Stunden</h2>
+          <h2 style="margin:0; border:none; padding:0;">📊 VOB-Überwachung: Projekte &amp; Positionen</h2>
           <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadBlOverview()">🔄 Aktualisieren</button>
         </div>
         <p style="font-size:0.82rem; color:#aaa; margin-top:0;">
-          Ampel nach VOB:
+          Projekt-Ampel (tippen zum Aufklappen):
           <span class="vob-pill green">&lt; 90 % OK</span>
           <span class="vob-pill orange">90–110 % Grenze</span>
           <span class="vob-pill red">&gt; 110 % Überschritten</span>
@@ -500,7 +511,7 @@
           <div class="field" style="max-width:180px;">
             <label>Status-Filter</label>
             <select id="blStatusFilter" onchange="renderBlOverview()">
-              <option value="ALL">Alle Positionen</option>
+              <option value="ALL">Alle Projekte</option>
               <option value="WARN">Nur Orange &amp; Rot</option>
               <option value="RED">Nur Rot (&gt; 110 %)</option>
             </select>
@@ -892,10 +903,16 @@ async function loadBlOverview() {
 
     const filterSel = document.getElementById('blProjectFilter');
     const prev = filterSel.value;
-    const uniqueProjects = [...new Set(blCachedItems.map(i => i.project_number))];
-    filterSel.innerHTML = `<option value="ALL">Alle Projekte (${uniqueProjects.length})</option>` +
-      uniqueProjects.map(p => `<option value="${p}">${p}</option>`).join('');
-    if (uniqueProjects.includes(prev)) filterSel.value = prev;
+    const allProjNums = new Set(availableProjects.map(p => p.project_number));
+    blCachedItems.forEach(i => allProjNums.add(i.project_number));
+    const sortedProjNums = [...allProjNums].sort();
+
+    filterSel.innerHTML = `<option value="ALL">Alle Projekte (${sortedProjNums.length})</option>` +
+      sortedProjNums.map(p => {
+        const meta = availableProjects.find(ap => ap.project_number === p);
+        return `<option value="${p}">${meta ? `${p} – ${meta.name}` : p}</option>`;
+      }).join('');
+    if (sortedProjNums.includes(prev)) filterSel.value = prev;
 
     renderBlOverview();
   } catch (err) {
@@ -909,60 +926,119 @@ function renderBlOverview() {
   const pFilter = document.getElementById('blProjectFilter').value;
   const sFilter = document.getElementById('blStatusFilter').value;
 
-  const filtered = blCachedItems.filter(g => {
-    if (pFilter !== 'ALL' && g.project_number !== pFilter) return false;
+  const projectMap = new Map();
+  availableProjects.forEach(ap => {
+    projectMap.set(ap.project_number, {
+      project_number: ap.project_number,
+      name: ap.name,
+      positions: [],
+      overallStatus: 'green', // Standard grün
+      cntGreen: 0,
+      cntOrange: 0,
+      cntRed: 0
+    });
+  });
+
+  blCachedItems.forEach(g => {
+    if (!projectMap.has(g.project_number)) {
+      projectMap.set(g.project_number, {
+        project_number: g.project_number,
+        name: g.project_number,
+        positions: [],
+        overallStatus: 'green',
+        cntGreen: 0,
+        cntOrange: 0,
+        cntRed: 0
+      });
+    }
+    const proj = projectMap.get(g.project_number);
     const qtyPct = g.target_qty > 0 ? (g.actual_qty / g.target_qty) * 100 : null;
     const hrsPct = g.target_hours > 0 ? (g.actual_hours / g.target_hours) * 100 : null;
     const qCls = getVobClass(qtyPct);
     const hCls = getVobClass(hrsPct);
-    if (sFilter === 'RED' && qCls !== 'red' && hCls !== 'red') return false;
-    if (sFilter === 'WARN' && qCls !== 'red' && qCls !== 'orange' && hCls !== 'red' && hCls !== 'orange') return false;
-    return true;
+
+    let posStatus = 'green';
+    if (qCls === 'red' || hCls === 'red') posStatus = 'red';
+    else if (qCls === 'orange' || hCls === 'orange') posStatus = 'orange';
+
+    if (posStatus === 'red') proj.cntRed++;
+    else if (posStatus === 'orange') proj.cntOrange++;
+    else proj.cntGreen++;
+
+    // Projekt-Ampel: Rot sobald eine Position rot ist, sonst Orange sobald eine orange ist, sonst Grün
+    if (proj.cntRed > 0) proj.overallStatus = 'red';
+    else if (proj.cntOrange > 0) proj.overallStatus = 'orange';
+    else proj.overallStatus = 'green';
+
+    proj.positions.push({ ...g, qtyPct, hrsPct, qCls, hCls, posStatus });
   });
 
-  if (filtered.length === 0) {
-    el.innerHTML = '<div style="color:#888;">Keine passenden LV-Positionen gefunden.</div>';
+  const filteredProjects = [...projectMap.values()]
+    .sort((a, b) => a.project_number.localeCompare(b.project_number))
+    .filter(p => {
+      if (pFilter !== 'ALL' && p.project_number !== pFilter) return false;
+      if (sFilter === 'RED' && p.overallStatus !== 'red') return false;
+      if (sFilter === 'WARN' && p.overallStatus !== 'red' && p.overallStatus !== 'orange') return false;
+      return true;
+    });
+
+  if (filteredProjects.length === 0) {
+    el.innerHTML = '<div style="color:#888;">Keine passenden Projekte gefunden.</div>';
     return;
   }
 
-  el.innerHTML = filtered.map(g => {
-    const qtyPct = g.target_qty > 0 ? (g.actual_qty / g.target_qty) * 100 : null;
-    const hrsPct = g.target_hours > 0 ? (g.actual_hours / g.target_hours) * 100 : null;
-    const qCls = getVobClass(qtyPct);
-    const hCls = getVobClass(hrsPct);
-    const cardAlert = (qCls === 'red' || hCls === 'red') ? 'alert-red'
-      : ((qCls === 'orange' || hCls === 'orange') ? 'alert-orange' : '');
+  el.innerHTML = filteredProjects.map(p => {
+    const statusLabel = p.overallStatus === 'red' ? '🔴 Kritisch (> 110 %)'
+      : (p.overallStatus === 'orange' ? '🟠 Achtung (90–110 %)' : '🟢 OK');
+
+    const countsHtml = p.positions.length > 0
+      ? `<span style="font-size:0.78rem; color:#ccc; margin-left:6px;">(${p.cntGreen}🟢 · ${p.cntOrange}🟠 · ${p.cntRed}🔴)</span>`
+      : `<span style="font-size:0.76rem; color:#888; margin-left:6px;">(0 Aufmaße)</span>`;
+
+    const bodyHtml = p.positions.length === 0
+      ? '<div style="color:#888; font-size:0.84rem;">Noch keine LV-Aufmaße für dieses Projekt gebucht.</div>'
+      : p.positions.map(g => `
+          <div class="pos-card alert-${g.posStatus}">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+              <div>
+                <span class="badge">Pos. ${g.pos_number}</span>
+                ${g.description ? `<strong style="color:#fff; margin-left:4px; font-size:0.86rem;">${g.description}</strong>` : ''}
+              </div>
+              <span class="vob-pill ${g.posStatus}">${g.posStatus === 'red' ? 'Rot' : (g.posStatus === 'orange' ? 'Orange' : 'Grün')}</span>
+            </div>
+
+            <div style="margin-top:6px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+                <span><strong>Menge:</strong> ${g.actual_qty.toFixed(2)} ${g.unit} ${g.target_qty > 0 ? `/ ${g.target_qty.toFixed(2)} ${g.unit} Soll` : '(kein Soll)'}</span>
+                <span class="vob-pill ${g.qCls}">${g.qtyPct !== null ? g.qtyPct.toFixed(1) + ' %' : '–'}</span>
+              </div>
+              ${g.qtyPct !== null ? `<div class="vob-bar"><div class="vob-fill vob-${g.qCls}" style="width:${Math.min(100, g.qtyPct)}%;"></div></div>` : ''}
+            </div>
+
+            <div style="margin-top:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+                <span><strong>Stunden:</strong> ${g.actual_hours.toFixed(2)} Std. ${g.target_hours > 0 ? `/ ${g.target_hours.toFixed(2)} Std. Soll` : '(kein Soll)'}</span>
+                <span class="vob-pill ${g.hCls}">${g.hrsPct !== null ? g.hrsPct.toFixed(1) + ' %' : '–'}</span>
+              </div>
+              ${g.hrsPct !== null ? `<div class="vob-bar"><div class="vob-fill vob-${g.hCls}" style="width:${Math.min(100, g.hrsPct)}%;"></div></div>` : ''}
+            </div>
+          </div>
+        `).join('');
 
     return `
-      <div class="pos-card ${cardAlert}">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+      <details class="proj-accordion status-${p.overallStatus}">
+        <summary>
           <div>
-            <strong style="color:#fff;">${g.project_number}</strong>
-            <span class="badge" style="margin-left:4px;">Pos. ${g.pos_number}</span>
+            <strong style="color:#fff;">${p.project_number}</strong>
+            <span style="color:#ccc; font-size:0.86rem;"> – ${p.name}</span>
+            ${countsHtml}
           </div>
-          ${g.description ? `<span style="font-size:0.8rem; color:#bbb;">${g.description}</span>` : ''}
+          <span class="vob-pill ${p.overallStatus}">${statusLabel}</span>
+        </summary>
+        <div class="proj-body">
+          ${bodyHtml}
         </div>
-
-        <div style="margin-top:8px;">
-          <div style="display:flex; justify-content:space-between; font-size:0.83rem;">
-            <span><strong>Menge:</strong> ${g.actual_qty.toFixed(2)} ${g.unit} ${g.target_qty > 0 ? `/ ${g.target_qty.toFixed(2)} ${g.unit} Soll` : '(kein Soll)'}</span>
-            <span class="vob-pill ${qCls}">${qtyPct !== null ? qtyPct.toFixed(1) + ' %' : '–'}</span>
-          </div>
-          ${qtyPct !== null ? `
-            <div class="vob-bar"><div class="vob-fill vob-${qCls}" style="width:${Math.min(100, qtyPct)}%;"></div></div>
-          ` : ''}
-        </div>
-
-        <div style="margin-top:10px;">
-          <div style="display:flex; justify-content:space-between; font-size:0.83rem;">
-            <span><strong>Stunden:</strong> ${g.actual_hours.toFixed(2)} Std. ${g.target_hours > 0 ? `/ ${g.target_hours.toFixed(2)} Std. Soll` : '(kein Soll)'}</span>
-            <span class="vob-pill ${hCls}">${hrsPct !== null ? hrsPct.toFixed(1) + ' %' : '–'}</span>
-          </div>
-          ${hrsPct !== null ? `
-            <div class="vob-bar"><div class="vob-fill vob-${hCls}" style="width:${Math.min(100, hrsPct)}%;"></div></div>
-          ` : ''}
-        </div>
-      </div>
+      </details>
     `;
   }).join('');
 }
