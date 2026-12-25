@@ -452,9 +452,19 @@
             </select>
           </div>
         </div>
-        <div class="field" style="margin-bottom:14px;">
+        <div class="field" style="margin-bottom:10px;">
           <label>Notizen / Hinweise</label>
           <textarea id="inqNotes" rows="3" placeholder="Zusätzliche Infos zur Anfrage..."></textarea>
+        </div>
+        <div style="margin-bottom:14px;">
+          <div class="photo-row">
+            <label class="photo-btn">
+              📷 Foto(s) aus Galerie / Kamera (optional, bis 5)
+              <input type="file" accept="image/*" multiple onchange="handleInqPhoto(this)" />
+            </label>
+            <button type="button" id="inqPhotoClear" class="btn-light" style="display:none;padding:5px 9px;font-size:0.78rem;" onclick="clearInqPhoto()">Alle entfernen</button>
+          </div>
+          <div id="inqPhotoPreviewList" class="photo-row"></div>
         </div>
         <button type="button" class="btn-inq" style="width:100%; padding:13px; font-size:0.98rem;" onclick="submitInquiry()">
           Anfrage speichern &amp; Ordner erstellen
@@ -623,6 +633,7 @@ let crew = [];
 let projects = [];
 let defectPhotos = [];
 let absPhotos = [];
+let inqPhotos = [];
 let blCachedItems = [];
 let machineLocCache = [];
 
@@ -1283,6 +1294,57 @@ function clearAbsPhoto() {
   renderAbsPhotos();
 }
 
+async function handleInqPhoto(input) {
+  if (!input.files || input.files.length === 0) return;
+  const maxPhotos = 5;
+  const files = Array.from(input.files);
+
+  if (inqPhotos.length + files.length > maxPhotos) {
+    alert(`Maximal ${maxPhotos} Fotos pro Anfrage möglich.`);
+  }
+
+  for (const file of files.slice(0, maxPhotos - inqPhotos.length)) {
+    try {
+      const { blob, dataUrl } = await compressImage(file);
+      inqPhotos.push({ blob, dataUrl });
+    } catch (e) {
+      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
+    }
+  }
+  input.value = '';
+  renderInqPhotos();
+}
+
+function renderInqPhotos() {
+  const list = document.getElementById('inqPhotoPreviewList');
+  const clearBtn = document.getElementById('inqPhotoClear');
+  if (!list) return;
+
+  if (inqPhotos.length === 0) {
+    list.innerHTML = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    return;
+  }
+
+  if (clearBtn) clearBtn.style.display = 'inline-block';
+  list.innerHTML = inqPhotos.map((p, idx) => `
+    <div style="position:relative; display:inline-block;">
+      <img src="${p.dataUrl}" class="photo-preview" />
+      <button type="button" onclick="removeInqPhoto(${idx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeInqPhoto(idx) {
+  inqPhotos.splice(idx, 1);
+  renderInqPhotos();
+}
+
+function clearInqPhoto() {
+  inqPhotos = [];
+  renderInqPhotos();
+}
+
 async function submitAbsence() {
   const st = document.getElementById('absStatus');
   const employee_name = document.getElementById('absEmployee').value.trim();
@@ -1373,9 +1435,17 @@ async function submitInquiry() {
   }
 
   st.style.color = '#fff';
-  st.textContent = 'Lege Anfrage & Google-Drive-Ordner an...';
+  st.textContent = 'Lade Fotos hoch & lege Anfrage/Ordner an...';
 
   try {
+    const uploadedUrls = [];
+    for (const p of inqPhotos) {
+      const url = await uploadPhotoToSupabase(p.blob, 'anfrage');
+      uploadedUrls.push(url);
+    }
+    payload.photo_urls = uploadedUrls;
+    payload.photo_url = uploadedUrls.length > 0 ? uploadedUrls.join('\n') : '';
+
     const res = await fetch(INQUIRY_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1398,6 +1468,7 @@ async function submitInquiry() {
     document.getElementById('inqVolume').value = '';
     document.getElementById('inqTrade').value = '';
     document.getElementById('inqNotes').value = '';
+    clearInqPhoto();
   } catch (err) {
     st.style.color = 'var(--err)';
     st.textContent = 'Fehler beim Anlegen: ' + err.message;
