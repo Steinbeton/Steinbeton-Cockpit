@@ -513,7 +513,7 @@
       </div>
     </div>
 
-    <!-- REITER 5: BAULEITUNG – LIVE-STEMPELUHR, GERÄTESTANDORTE, VOB-PROJEKTAMPEL & LOGINS -->
+    <!-- REITER 5: BAULEITUNG – LIVE-STEMPELUHR, GERÄTESTANDORTE, VOB-PROJEKTAMPEL, REGIEBÖGEN & LOGINS -->
     <div id="tabBl" style="display:none;">
 
       <!-- LIVE-STEMPELUHR (HEUTE EINGESTEMPELT) -->
@@ -580,6 +580,26 @@
         <div id="blSummaryContainer" style="color:#bbb; font-size:0.88rem; margin-top:10px;">Lade Auswertung...</div>
       </div>
 
+      <!-- REGIEBÖGEN ERSTELLEN & DRUCKEN (FÜR ARCHITEKTEN) -->
+      <div class="card bl-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">📝 Regiebögen drucken / PDF für Architekten</h2>
+          <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadRegieList()">🔄 Aktualisieren</button>
+        </div>
+        <div class="row" style="align-items:end; margin-bottom:10px;">
+          <div class="field" style="flex:2; min-width:180px;">
+            <label>Projekt filtern</label>
+            <select id="regieProjectFilter" onchange="renderRegieList()">
+              <option value="ALL">Alle Projekte</option>
+            </select>
+          </div>
+          <button type="button" class="btn-primary" style="height:38px;" onclick="printSelectedRegie()">
+            🖨️ Markierte als Regiebogen drucken / PDF
+          </button>
+        </div>
+        <div id="regieListContainer" style="color:#bbb; font-size:0.86rem;">Lade Regiearbeiten...</div>
+      </div>
+
       <!-- LETZTE APP-LOGINS -->
       <div class="card bl-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -598,7 +618,7 @@
           <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadProjectFinances()">🔄 Aktualisieren</button>
         </div>
 
-        <!-- AKTUELLE ZAHLEN FÜR DAS GEWÄHLTE JAHR (OHNE DOPPLUNG) -->
+        <!-- AKTUELLE ZAHLEN FÜR DAS GEWÄHLTE JAHR -->
         <div class="kpi-grid">
           <div class="kpi-box">
             <div class="kpi-label" id="finTotalProfitLabel">Jahresgewinn (2027)</div>
@@ -1316,7 +1336,7 @@ async function deleteFinEntry(id) {
   }
 }
 
-// === LIVE-STEMPELUHR, GERÄTE, VOB & LOGINS ===
+// === LIVE-STEMPELUHR, GERÄTE, VOB, REGIEBÖGEN & LOGINS ===
 async function syncLiveCheckin(m) {
   if (!m.startTime) return;
   try {
@@ -1404,6 +1424,7 @@ function renderMachineLocations() {
 async function loadBlOverview() {
   loadLiveCheckins();
   loadMachineLocations();
+  loadRegieList();
   const el = document.getElementById('blSummaryContainer');
   el.innerHTML = 'Lade Projektdaten...';
   try {
@@ -1484,6 +1505,198 @@ function renderBlOverview() {
       </div>`).join('');
     return `<details class="proj-accordion status-${p.overallStatus}"><summary><div><strong style="color:#fff;">${p.project_number}</strong><span style="color:#ccc; font-size:0.86rem;"> – ${p.name}</span>${countsHtml}</div><span class="vob-pill ${p.overallStatus}">${statusLabel}</span></summary><div class="proj-body">${bodyHtml}</div></details>`;
   }).join('');
+}
+
+// === REGIEBÖGEN LADEN & ALS DIN-A4 DRUCKEN / PDF EXPORTIEREN ===
+let regieCache = [];
+
+async function loadRegieList() {
+  const el = document.getElementById('regieListContainer');
+  if (!el) return;
+  try {
+    const [{ data: regs, error: rErr }, { data: allocs, error: aErr }] = await Promise.all([
+      sb.from('regie_details').select('*').order('work_date', { ascending: false }).limit(200),
+      sb.from('daily_allocations').select('id, workers, total_hours, hours_per_worker, worker_count, work_type').eq('work_type', 'REGIE')
+    ]);
+    if (rErr) throw rErr;
+    if (aErr) throw aErr;
+
+    const allocMap = new Map();
+    (allocs || []).forEach(a => allocMap.set(a.id, a));
+
+    regieCache = (regs || []).map(r => {
+      const a = allocMap.get(r.allocation_id) || {};
+      return {
+        ...r,
+        workers: a.workers || '–',
+        total_hours: Number(a.total_hours || 0),
+        worker_count: Number(a.worker_count || 0),
+        hours_per_worker: Number(a.hours_per_worker || 0)
+      };
+    });
+
+    const filterSel = document.getElementById('regieProjectFilter');
+    if (filterSel) {
+      const prev = filterSel.value;
+      const projs = [...new Set(regieCache.map(x => x.project_number).filter(Boolean))].sort();
+      filterSel.innerHTML = `<option value="ALL">Alle Projekte (${projs.length})</option>` +
+        projs.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (projs.includes(prev)) filterSel.value = prev;
+    }
+
+    renderRegieList();
+  } catch (err) {
+    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+  }
+}
+
+function renderRegieList() {
+  const el = document.getElementById('regieListContainer');
+  if (!el) return;
+  const pFilter = document.getElementById('regieProjectFilter')?.value || 'ALL';
+  const list = regieCache.filter(r => pFilter === 'ALL' || r.project_number === pFilter);
+
+  if (list.length === 0) {
+    el.innerHTML = '<div style="color:#888;">Keine Regiearbeiten gefunden.</div>';
+    return;
+  }
+
+  el.innerHTML = `
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th style="width:32px;"><input type="checkbox" onchange="document.querySelectorAll('.regie-chk').forEach(c=>c.checked=this.checked)" /></th>
+          <th>Datum</th>
+          <th>Projekt / Auftraggeber</th>
+          <th>Tätigkeit</th>
+          <th>Std.</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map(r => `
+          <tr>
+            <td><input type="checkbox" class="regie-chk" value="${r.id}" style="width:auto;" /></td>
+            <td style="white-space:nowrap;">${formatDateDE(r.work_date)}</td>
+            <td><strong>${r.project_number}</strong><br/><span style="color:#aaa;font-size:0.76rem;">${r.client_name || '–'}</span></td>
+            <td>${r.description || '–'}</td>
+            <td style="white-space:nowrap;"><strong>${r.total_hours.toFixed(2)}</strong></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function printSelectedRegie() {
+  const ids = Array.from(document.querySelectorAll('.regie-chk:checked')).map(c => c.value);
+  if (ids.length === 0) {
+    alert('Bitte zuerst mindestens eine Regiearbeit ankreuzen.');
+    return;
+  }
+
+  const items = regieCache.filter(r => ids.includes(String(r.id)));
+  const first = items[0];
+  const metaProj = availableProjects.find(p => p.project_number === first.project_number);
+  const projLabel = metaProj ? `${first.project_number} – ${metaProj.name}` : first.project_number;
+  const totalHrs = items.reduce((s, x) => s + Number(x.total_hours || 0), 0);
+
+  const rowsHtml = items.map(r => {
+    const machText = Array.isArray(r.machine_hours) && r.machine_hours.length
+      ? r.machine_hours.map(m => `${m.name}: ${m.hours} Std.`).join('<br/>')
+      : '–';
+    const matText = Array.isArray(r.materials) && r.materials.length
+      ? r.materials.map(m => `${m.qty} ${m.unit} ${m.name}`).join('<br/>')
+      : '–';
+    const anfahrt = (r.travel_hours || r.travel_km)
+      ? `${r.travel_hours || 0} Std. / ${r.travel_km || 0} km`
+      : '–';
+
+    return `
+      <tr>
+        <td style="white-space:nowrap;">${formatDateDE(r.work_date)}</td>
+        <td>
+          <strong>${r.description || '–'}</strong><br/>
+          <small style="color:#555;">Mitarbeiter: ${r.workers || '–'}</small>
+          ${r.extra_tools ? `<br/><small style="color:#555;">Geräte: ${r.extra_tools}</small>` : ''}
+        </td>
+        <td style="text-align:right; white-space:nowrap;"><strong>${r.total_hours.toFixed(2)} Std.</strong></td>
+        <td style="font-size:11px;">${machText}<br/><small style="color:#555;">Anfahrt: ${anfahrt}</small></td>
+        <td style="font-size:11px;">${matText}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+  <html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Regiebogen ${projLabel}</title>
+    <style>
+      body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 28px; font-size: 13px; }
+      .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #e67e22; padding-bottom: 12px; margin-bottom: 18px; }
+      h1 { margin: 0 0 4px; font-size: 20px; color: #111; }
+      .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f5f5f5; padding: 10px 14px; border-radius: 6px; margin-bottom: 18px; }
+      table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+      th, td { border: 1px solid #bbb; padding: 8px; text-align: left; vertical-align: top; }
+      th { background: #eee; font-size: 12px; }
+      .sum-row td { background: #f9f9f9; font-weight: bold; }
+      .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 48px; }
+      .sig-line { border-top: 1px solid #333; padding-top: 6px; font-size: 12px; color: #444; }
+      @media print { .no-print { display: none; } body { margin: 12px; } }
+    </style>
+  </head>
+  <body>
+    <div class="no-print" style="margin-bottom:14px;">
+      <button onclick="window.print()" style="padding:8px 16px; background:#e67e22; color:#fff; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">🖨️ Jetzt drucken / Als PDF speichern</button>
+    </div>
+    <div class="header">
+      <div>
+        <h1>REGIEBERICHT / STUNDENNACHWEIS</h1>
+        <div>Steinbeton – Bauunternehmung</div>
+      </div>
+      <div style="text-align:right; font-size:12px;">
+        <strong>Erstellt am:</strong> ${new Date().toLocaleDateString('de-DE')}<br/>
+        <strong>Einträge:</strong> ${items.length}
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>Bauvorhaben / Projekt:</strong><br/>${projLabel}</div>
+      <div><strong>Auftraggeber / Veranlasser:</strong><br/>${first.client_name || '–'}</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Datum</th>
+          <th>Beschreibung / Personal</th>
+          <th style="text-align:right;">Stunden ges.</th>
+          <th>Maschinen / Anfahrt</th>
+          <th>Material</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+        <tr class="sum-row">
+          <td colspan="2" style="text-align:right;">Gesamtstunden:</td>
+          <td style="text-align:right;">${totalHrs.toFixed(2)} Std.</td>
+          <td colspan="2"></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="sigs">
+      <div class="sig-line">Datum, Unterschrift Auftragnehmer (Steinbeton)</div>
+      <div class="sig-line">Datum, Unterschrift Auftraggeber / Architekt (sachlich geprüft)</div>
+    </div>
+  </body>
+  </html>`;
+
+  const w = window.open('', '_blank');
+  if (!w) {
+    alert('Bitte Pop-ups im Browser für diese Seite erlauben.');
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
 }
 
 // === ABWESENHEIT ===
