@@ -142,6 +142,12 @@
     .fin-mini strong { font-size: 0.92rem; color: #fff; }
     .fin-form-box { background: #161616; border: 1px dashed #444; border-radius: 8px; padding: 10px; margin-top: 10px; }
 
+    .approval-item { background: #131c17; border: 1px solid #2b4c39; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .approval-item.status-reklamiert { border-color: #e74c3c; background: #211212; }
+    .approval-item.status-sachlich { border-color: #2980b9; background: #101a24; }
+    .approval-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .approval-btns button { padding: 5px 9px; font-size: 0.76rem; }
+
     #status, #defectStatus, #absStatus, #inqStatus, #finStatus, #trStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
@@ -571,7 +577,7 @@
               <label class="ma-check" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
                 <input type="checkbox" value="orange" class="bl-status-chk" checked onchange="onBlStatusChange()" /> 🟠 Orange (90–110 %)
               </label>
-              <label class="ma-check" style="width:100%; justify-content:flex-start;">
+              <label class="ma-check" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
                 <input type="checkbox" value="red" class="bl-status-chk" checked onchange="onBlStatusChange()" /> 🔴 Rot (&gt; 110 %)
               </label>
             </div>
@@ -610,8 +616,26 @@
       </div>
     </div>
 
-    <!-- REITER 6: PROJEKTFINANZEN / NACHKALKULATION (AUFGERÄUMT, NACH JAHREN GETRENNT) -->
+    <!-- REITER 6: PROJEKTFINANZEN / NACHKALKULATION & RECHNUNGSFREIGABEN -->
     <div id="tabFin" style="display:none;">
+
+      <!-- NEUE KARTE: OFFENE RECHNUNGSFREIGABEN -->
+      <div class="card fin-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">✅ Offene Rechnungsfreigaben</h2>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="approvalFilter" onchange="renderApprovalsQueue()" style="width:auto; font-size:0.8rem; padding:5px 8px;">
+              <option value="OPEN">Offen &amp; in Prüfung</option>
+              <option value="REKLAMIERT">Reklamiert</option>
+              <option value="FREIGEGEBEN">Freigegeben (unbezahlt)</option>
+              <option value="ALL">Alle Eingangsrechnungen</option>
+            </select>
+            <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadProjectFinances()">🔄</button>
+          </div>
+        </div>
+        <div id="finApprovalsContainer" style="color:#bbb; font-size:0.86rem;">Lade Freigaben...</div>
+      </div>
+
       <div class="card fin-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h2 style="margin:0; border:none; padding:0;" id="finHeaderTitle">💶 Projektfinanzen (2027)</h2>
@@ -824,6 +848,13 @@ function formatEuro(num) {
   return Number(num || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 }
 
+function shortDateTimeDE(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' +
+    d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+}
+
 function isSessionExpired() {
   const loginTime = Number(localStorage.getItem(LOGIN_TIME_KEY) || 0);
   if (!loginTime) return false;
@@ -920,7 +951,97 @@ document.addEventListener('click', (e) => {
   if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) menu.style.display = 'none';
 });
 
-// === PROJEKTFINANZEN / NACHKALKULATION ===
+// === PROJEKTFINANZEN / NACHKALKULATION & RECHNUNGSFREIGABEN ===
+function approvalBadgeHtml(status) {
+  if (status === 'freigegeben') return '<span class="badge badge-ok">🟢 Freigegeben</span>';
+  if (status === 'sachlich_geprueft') return '<span class="badge badge-run">🔵 Sachlich geprüft</span>';
+  if (status === 'reklamiert') return '<span class="badge badge-err">🔴 Reklamiert</span>';
+  return '<span class="badge badge-warn">🟡 Offen</span>';
+}
+
+function renderApprovalsQueue() {
+  const el = document.getElementById('finApprovalsContainer');
+  if (!el) return;
+  const filter = document.getElementById('approvalFilter')?.value || 'OPEN';
+
+  const items = finEntriesCache
+    .filter(e => e.entry_type === 'eingang')
+    .filter(e => {
+      const st = e.approval_status || 'offen';
+      if (filter === 'OPEN') return st === 'offen' || st === 'sachlich_geprueft';
+      if (filter === 'REKLAMIERT') return st === 'reklamiert';
+      if (filter === 'FREIGEGEBEN') return st === 'freigegeben' && !e.is_paid;
+      return true;
+    })
+    .sort((a, b) => String(b.entry_date || '').localeCompare(String(a.entry_date || '')));
+
+  if (items.length === 0) {
+    el.innerHTML = '<div style="color:#888;">Keine Eingangsrechnungen in dieser Ansicht.</div>';
+    return;
+  }
+
+  el.innerHTML = items.map(e => {
+    const st = e.approval_status || 'offen';
+    const cls = st === 'reklamiert' ? 'status-reklamiert' : (st === 'sachlich_geprueft' ? 'status-sachlich' : '');
+    const protoParts = [];
+    if (e.checked_by) protoParts.push(`Geprüft: ${e.checked_by} (${shortDateTimeDE(e.checked_at)})`);
+    if (e.approved_by) protoParts.push(`Freigegeben: ${e.approved_by} (${shortDateTimeDE(e.approved_at)})`);
+
+    return `
+      <div class="approval-item ${cls}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px;">
+          <div>
+            <strong>${e.project_number}</strong> – ${e.title}<br/>
+            <span style="color:#aaa; font-size:0.78rem;">${formatDateDE(e.entry_date)} · <strong>${formatEuro(e.amount)}</strong> netto</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            ${approvalBadgeHtml(st)}
+            <span class="badge ${e.is_paid ? 'badge-ok' : ''}">${e.is_paid ? 'Bezahlt' : 'Unbezahlt'}</span>
+          </div>
+        </div>
+        ${e.approval_note ? `<div style="margin-top:6px; font-size:0.78rem; color:#ff9a9a;"><strong>Hinweis:</strong> ${e.approval_note}</div>` : ''}
+        ${protoParts.length ? `<div style="margin-top:4px; font-size:0.72rem; color:#999;">${protoParts.join(' · ')}</div>` : ''}
+        <div class="approval-btns">
+          ${e.pdf_url ? `<a href="${e.pdf_url}" target="_blank" style="background:#2c3e50;color:#fff;padding:5px 9px;border-radius:6px;font-size:0.76rem;font-weight:600;text-decoration:none;">PDF öffnen</a>` : ''}
+          ${st !== 'sachlich_geprueft' && st !== 'freigegeben' ? `<button type="button" class="btn-light" style="background:#14365c;color:#fff;" onclick="updateApprovalStatus('${e.id}', 'sachlich_geprueft')">✅ Sachlich OK</button>` : ''}
+          ${isAdmin && st !== 'freigegeben' ? `<button type="button" class="btn-ok" onclick="updateApprovalStatus('${e.id}', 'freigegeben')">💶 Freigeben</button>` : ''}
+          <button type="button" class="btn-err" onclick="updateApprovalStatus('${e.id}', 'reklamiert')">⚠️ Reklamieren</button>
+          <button type="button" class="btn-light" onclick="toggleFinPaid('${e.id}', ${e.is_paid ? 'false' : 'true'})">${e.is_paid ? 'Als offen markieren' : 'Als bezahlt markieren'}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function updateApprovalStatus(id, newStatus) {
+  let note = null;
+  if (newStatus === 'reklamiert') {
+    note = prompt('Grund für die Reklamation / Rückfrage:');
+    if (note === null) return;
+  }
+  const nowIso = new Date().toISOString();
+  const me = currentUser?.email || '';
+  const patch = { approval_status: newStatus };
+  if (newStatus === 'sachlich_geprueft') {
+    patch.checked_by = me;
+    patch.checked_at = nowIso;
+    patch.approval_note = null;
+  } else if (newStatus === 'freigegeben') {
+    patch.approved_by = me;
+    patch.approved_at = nowIso;
+    patch.approval_note = null;
+  } else if (newStatus === 'reklamiert') {
+    patch.approval_note = note || 'Reklamiert';
+  }
+  try {
+    const { error } = await sb.from('project_financials').update(patch).eq('id', id);
+    if (error) throw error;
+    await loadProjectFinances();
+  } catch (err) {
+    alert('Freigabe-Status konnte nicht gespeichert werden: ' + err.message);
+  }
+}
+
 function selectFinYear(year) {
   selectedFinYear = String(year);
   const sel = document.getElementById('finOlderYearSelect');
@@ -953,6 +1074,7 @@ async function loadProjectFinances() {
 
     finAllocsCache = allocs || [];
     finEntriesCache = finRows || [];
+    renderApprovalsQueue();
     selectFinYear(selectedFinYear);
   } catch (err) {
     container.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
@@ -1048,6 +1170,7 @@ function renderProjectFinances() {
                   ${e.title}
                   ${e.notes ? `<span style="color:#999;font-size:0.72rem;"> (${e.notes})</span>` : ''}
                   ${e.pos_number ? `<br/><span style="color:#999;font-size:0.72rem;">Pos. ${e.pos_number}</span>` : ''}
+                  ${e.entry_type === 'eingang' ? `<br/>${approvalBadgeHtml(e.approval_status || 'offen')}` : ''}
                   ${e.pdf_url ? `<br/><a href="${e.pdf_url}" target="_blank" style="color:#6bb9f0;font-size:0.72rem;text-decoration:underline;">PDF öffnen</a>` : ''}
                 </td>
                 <td style="white-space:nowrap; font-weight:700; color:${e.entry_type === 'ausgang' ? '#8be08e' : '#f5f5f5'};">${formatEuro(e.amount)}</td>
@@ -1312,6 +1435,7 @@ async function addFinEntry(projectNumber, safeId) {
       amount,
       notes: notesVal,
       is_paid: false,
+      approval_status: 'offen',
       created_by: currentUser?.email || ''
     });
     if (error) throw error;
