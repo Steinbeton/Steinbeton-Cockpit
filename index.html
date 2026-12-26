@@ -148,7 +148,7 @@
     .approval-item.status-sachlich { border-color: #2980b9; background: #101a24; }
     .approval-edit-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: end; }
     .approval-edit-row .field { min-width: 120px; }
-    .approval-edit-row input { padding: 6px 8px; font-size: 0.84rem; }
+    .approval-edit-row input, .approval-edit-row select { padding: 6px 8px; font-size: 0.84rem; }
     .approval-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .approval-btns button { padding: 5px 9px; font-size: 0.76rem; }
 
@@ -1002,6 +1002,25 @@ function renderApprovalsQueue() {
       ? '<span class="badge badge-datev">✓ DATEV gesendet</span>'
       : (st === 'freigegeben' ? '<span class="badge">⏳ Warte auf DATEV</span>' : '');
 
+    // Dropdown-Optionen aus euren Projekten + Kostenkategorien bauen
+    const baseOpts = [
+      ...availableProjects.map(p => ({ val: p.project_number, label: `${p.project_number} – ${p.name}` })),
+      { val: 'Kraftstoff', label: 'Kraftstoff' },
+      { val: 'KFZ-Reparatur', label: 'KFZ-Reparatur' },
+      { val: 'Baumaschinen', label: 'Baumaschinen' },
+      { val: 'Versicherungen', label: 'Versicherungen' },
+      { val: 'BG Bau', label: 'BG Bau' },
+      { val: 'SOKA', label: 'SOKA' },
+      { val: 'Sonstiges', label: 'Sonstiges' }
+    ];
+    const currentProj = e.project_number || 'Sonstiges';
+    if (!baseOpts.some(o => o.val === currentProj)) {
+      baseOpts.unshift({ val: currentProj, label: currentProj });
+    }
+    const projOptionsHtml = baseOpts
+      .map(o => `<option value="${escapeAttr(o.val)}" ${o.val === currentProj ? 'selected' : ''}>${escapeAttr(o.label)}</option>`)
+      .join('');
+
     return `
       <div class="approval-item ${cls}">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px;">
@@ -1017,9 +1036,11 @@ function renderApprovalsQueue() {
         </div>
 
         <div class="approval-edit-row">
-          <div class="field" style="flex:1.1; min-width:130px;">
+          <div class="field" style="flex:1.4; min-width:160px;">
             <label>Projekt / Kategorie</label>
-            <input type="text" id="appr_proj_${e.id}" value="${escapeAttr(e.project_number || 'Sonstiges')}" placeholder="z. B. 26-00107-P" />
+            <select id="appr_proj_${e.id}">
+              ${projOptionsHtml}
+            </select>
           </div>
           <div class="field" style="max-width:120px; min-width:95px;">
             <label>Netto (€)</label>
