@@ -142,7 +142,7 @@
     .fin-mini strong { font-size: 0.92rem; color: #fff; }
     .fin-form-box { background: #161616; border: 1px dashed #444; border-radius: 8px; padding: 10px; margin-top: 10px; }
 
-    #status, #defectStatus, #absStatus, #inqStatus, #finStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
+    #status, #defectStatus, #absStatus, #inqStatus, #finStatus, #trStatus { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
   </style>
 </head>
 <body>
@@ -204,6 +204,7 @@
       <button type="button" id="tabBtnInquiry" class="main-tab-btn" style="display:none;" onclick="switchTab('inquiry')">📥 Anfragen</button>
       <button type="button" id="tabBtnBl" class="main-tab-btn" style="display:none;" onclick="switchTab('bl')">📊 Bauleitung</button>
       <button type="button" id="tabBtnFin" class="main-tab-btn" style="display:none;" onclick="switchTab('fin')">💶 Projektfinanzen</button>
+      <button type="button" id="tabBtnTraining" class="main-tab-btn" onclick="switchTab('training')">🎓 Schulung &amp; UVV</button>
     </div>
 
     <!-- REITER 1: TAGESBERICHT -->
@@ -589,49 +590,46 @@
       </div>
     </div>
 
-    <!-- REITER 6: PROJEKTFINANZEN / NACHKALKULATION (NACH JAHREN GETRENNT) -->
+    <!-- REITER 6: PROJEKTFINANZEN / NACHKALKULATION (AUFGERÄUMT, NACH JAHREN GETRENNT) -->
     <div id="tabFin" style="display:none;">
       <div class="card fin-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <h2 style="margin:0; border:none; padding:0;">💶 Projektfinanzen &amp; Nachkalkulation</h2>
+          <h2 style="margin:0; border:none; padding:0;" id="finHeaderTitle">💶 Projektfinanzen (2027)</h2>
           <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadProjectFinances()">🔄 Aktualisieren</button>
         </div>
 
-        <!-- JAHRES-ÜBERSICHT (2027, 2026 + DROPDOWN FÜR ÄLTERE JAHRE) -->
-        <div class="kpi-grid" style="margin-bottom:10px;">
-          <div class="kpi-box" id="finYearCard2027" style="cursor:pointer;" onclick="selectFinYear('2027')">
-            <div class="kpi-label">📅 Jahr 2027 (Gewinn € / %)</div>
-            <div class="kpi-val" id="finYear2027Euro">0,00 €</div>
-            <div style="font-size:0.86rem; font-weight:700; margin-top:2px;" id="finYear2027Pct">0,0 %</div>
-          </div>
-          <div class="kpi-box" id="finYearCard2026" style="cursor:pointer;" onclick="selectFinYear('2026')">
-            <div class="kpi-label">📅 Jahr 2026 (Gewinn € / %)</div>
-            <div class="kpi-val" id="finYear2026Euro">0,00 €</div>
-            <div style="font-size:0.86rem; font-weight:700; margin-top:2px;" id="finYear2026Pct">0,0 %</div>
-          </div>
-          <div class="kpi-box" style="display:flex; flex-direction:column; justify-content:center; gap:6px;">
-            <div class="kpi-label">Ältere Jahre</div>
-            <select id="finOlderYearSelect" onchange="if(this.value) selectFinYear(this.value)" style="font-size:0.86rem; padding:6px;">
-              <option value="">Älteres Jahr wählen...</option>
-              <option value="2025">2025</option>
-              <option value="2024">2024</option>
-              <option value="2023">2023</option>
-            </select>
-          </div>
-        </div>
-
+        <!-- AKTUELLE ZAHLEN FÜR DAS GEWÄHLTE JAHR (OHNE DOPPLUNG) -->
         <div class="kpi-grid">
           <div class="kpi-box">
-            <div class="kpi-label" id="finTotalProfitLabel">Kumulierter Gewinn</div>
+            <div class="kpi-label" id="finTotalProfitLabel">Jahresgewinn (2027)</div>
             <div class="kpi-val" id="finTotalProfitVal">0,00 €</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Durchschnittsgewinn (%)</div>
-            <div class="kpi-val" id="finAvgPctVal">0,0 %</div>
+            <div style="font-size:0.88rem; font-weight:700; margin-top:3px;" id="finAvgPctVal">0,0 %</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-label" id="finTotalHoursLabel">Gesamtstunden (2027)</div>
             <div class="kpi-val" style="color:#fff;" id="finTotalHoursVal">0,00 Std.</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Gesamtnettoumsatz</div>
+            <div class="kpi-val" style="color:#6bb9f0;" id="finNettoUmsatzVal">0,00 €</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Gesamtbruttoumsatz (inkl. MwSt./§13b)</div>
+            <div class="kpi-val" style="color:#d291ff;" id="finBruttoUmsatzVal">0,00 €</div>
+          </div>
+        </div>
+
+        <!-- JAHRES-UMSCHALTER & DROPDOWN DAHINTER -->
+        <div class="row" style="align-items:center; background:#121212; border:1px solid #2a2a2a; border-radius:8px; padding:10px; margin-bottom:12px;">
+          <button type="button" id="finYearBtn2027" class="btn-ok" style="flex:1; min-width:90px;" onclick="selectFinYear('2027')">Jahr 2027</button>
+          <button type="button" id="finYearBtn2026" class="btn-light" style="flex:1; min-width:90px;" onclick="selectFinYear('2026')">Jahr 2026</button>
+          <div class="field" style="flex:1.4; min-width:160px;">
+            <select id="finOlderYearSelect" onchange="if(this.value) selectFinYear(this.value)" style="font-size:0.86rem; padding:8px;">
+              <option value="">Ältere Jahre...</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+            </select>
           </div>
         </div>
 
@@ -659,6 +657,54 @@
       </div>
     </div>
 
+    <!-- REITER 7: SCHULUNG, BG-MERKHEFTE & UVV-NACHWEIS MIT UNTERSCHRIFT -->
+    <div id="tabTraining" style="display:none;">
+      <div class="card" style="border-color:#2980b9; background:#0f1720;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0; color:#6bb9f0;">🎓 BG-Merkhefte, E-Learning &amp; UVV-Nachweis</h2>
+          <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadTrainingPortal()">🔄 Aktualisieren</button>
+        </div>
+
+        <p style="font-size:0.84rem; color:#ccc; margin-top:0;">
+          Wähle ein Thema/BG-Merkheft aus, trage die teilnehmenden Mitarbeiter ein und lass sie <strong>direkt per Finger auf dem Display unterschreiben</strong>.
+        </p>
+
+        <!-- MODUL-AUSWAHL -->
+        <div class="field" style="margin-bottom:10px;">
+          <label>1. Unterweisung / BG-Merkheft / Video wählen *</label>
+          <select id="trModuleSelect" onchange="onSelectTrainingModule()"></select>
+        </div>
+        <div id="trModuleInfo" style="background:#141d26; border:1px solid #2c4a66; border-radius:8px; padding:10px; margin-bottom:12px; font-size:0.84rem; color:#ddd; display:none;"></div>
+
+        <!-- TEILNEHMER-AUSWAHL -->
+        <div class="field" style="margin-bottom:8px;">
+          <label>2. Teilnehmer auswählen oder Namen eintragen *</label>
+          <div id="trCrewChecks" class="ma-checks" style="margin-bottom:8px;"></div>
+          <input type="text" id="trExtraName" placeholder="Zusätzlicher Teilnehmer (Vor- & Nachname)" />
+        </div>
+
+        <!-- UNTERSCHRIFTSFELD (FINGER-SIGNATUR) -->
+        <div style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label style="margin:0;">3. Unterschrift(en) mit dem Finger *</label>
+            <button type="button" class="btn-light" style="padding:3px 8px; font-size:0.75rem;" onclick="clearSigCanvas()">Löschen</button>
+          </div>
+          <canvas id="trSigCanvas" width="600" height="160" style="width:100%; max-width:600px; height:160px; background:#ffffff; border-radius:8px; border:2px solid #2980b9; touch-action:none; cursor:crosshair;"></canvas>
+        </div>
+
+        <button type="button" class="btn-ok" style="width:100%; padding:13px; font-size:0.96rem;" onclick="saveTrainingCompletion()">
+          ✅ Unterweisung inkl. Unterschrift rechtssicher speichern
+        </button>
+        <div id="trStatus"></div>
+      </div>
+
+      <!-- LETZTE NACHWEISE -->
+      <div class="card" style="border-color:#2980b9; background:#0f1720;">
+        <h2 style="color:#6bb9f0;">📋 Dokumentierte Unterweisungen &amp; Nachweise</h2>
+        <div id="trHistoryContainer" style="font-size:0.84rem; color:#ccc;">Lade Nachweise...</div>
+      </div>
+    </div>
+
   </div>
 
 </div>
@@ -670,7 +716,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // === AUTOMATISCHER LOGOUT NACH 10 STUNDEN ===
 const LOGIN_TIME_KEY = 'steinbeton_login_time';
-const MAX_SESSION_MS = 10 * 60 * 60 * 1000; // 10 Stunden
+const MAX_SESSION_MS = 10 * 60 * 60 * 1000;
 let sessionCheckTimer = null;
 
 // === HIER DIE WEB-APP-URL AUS GOOGLE APPS SCRIPT EINTRAGEN ===
@@ -692,40 +738,18 @@ const INQUIRY_EMAILS = [
 ];
 
 const MACHINES = [
-  'KR-LH 26K1',
-  'ST-WN BS60-2',
-  'ST-BO',
-  'RP-WN DPU3050',
-  'RP-WN DPU5545',
-  'RP-WN DPU6555',
-  'RP-WN AP1850e',
-  'FS-WN BFS1350',
-  'PR-HBN-RR 13',
-  'PR-HBN-RS 81',
-  'PR-HBN-SB 67',
-  'PR-HBN-RS 198',
-  'PR-HBN-RS 900',
-  'PR-HBN-RS 78',
-  'PKW-CO-MS 279',
-  'PKW-CO-SB 91',
-  'LKW-HBN-IR 27',
-  'LKW-HBN-RS 220',
-  'ANH-LKW HBN-RS 12',
-  'ANH-PKW HBN-SB 115',
-  'ANH-Kabel HBN-SB 2',
-  'ANH-Komp',
-  'BW-HBN-SB 6',
-  'BW-HBN-SB 113',
-  'BW-HBN-IR 27',
-  'BW-oR 01',
-  'BW-oR 02'
+  'KR-LH 26K1', 'ST-WN BS60-2', 'ST-BO', 'RP-WN DPU3050', 'RP-WN DPU5545', 'RP-WN DPU6555',
+  'RP-WN AP1850e', 'FS-WN BFS1350', 'PR-HBN-RR 13', 'PR-HBN-RS 81', 'PR-HBN-SB 67',
+  'PR-HBN-RS 198', 'PR-HBN-RS 900', 'PR-HBN-RS 78', 'PKW-CO-MS 279', 'PKW-CO-SB 91',
+  'LKW-HBN-IR 27', 'LKW-HBN-RS 220', 'ANH-LKW HBN-RS 12', 'ANH-PKW HBN-SB 115',
+  'ANH-Kabel HBN-SB 2', 'ANH-Komp', 'BW-HBN-SB 6', 'BW-HBN-SB 113', 'BW-HBN-IR 27',
+  'BW-oR 01', 'BW-oR 02'
 ];
 
 const UNITS = ['m', 'm²', 'm³', 'to', 'kg', 'Stk', 'l', 'Sack', 'Psch'];
 
 const EXPENSE_PREFIXES = ['Kraftstoff', 'KFZ-Reparatur', 'KFZ', 'Baumaschinen', 'Versicherungen', 'BG Bau', 'SOKA', 'Sonstiges', 'Generell'];
 
-// Projekte ohne LV, die in VOB-Überwachung & Projektfinanzen ausgeblendet werden
 const isExcludedFromVob = (num) => {
   const n = (num || '').trim();
   const nu = n.toUpperCase();
@@ -789,9 +813,7 @@ function isSessionExpired() {
 function startSessionWatcher() {
   if (sessionCheckTimer) clearInterval(sessionCheckTimer);
   sessionCheckTimer = setInterval(() => {
-    if (currentUser && isSessionExpired()) {
-      handleLogout(true);
-    }
+    if (currentUser && isSessionExpired()) handleLogout(true);
   }, 60 * 1000);
 }
 
@@ -804,22 +826,15 @@ function updateDefectDropdown() {
     .map(p => `<option value="BV: ${p.project_number} – ${p.name}">${p.project_number} – ${p.name}</option>`)
     .join('');
 
-  const machineOpts = MACHINES
-    .map(m => `<option value="${m}">${m}</option>`)
-    .join('');
+  const machineOpts = MACHINES.map(m => `<option value="${m}">${m}</option>`).join('');
 
   sel.innerHTML = `
     <optgroup label="Allgemein">
       <option value="Sonstiges / Baustelle">Sonstiges / Baustelle</option>
     </optgroup>
-    <optgroup label="🏗️ Bauvorhaben / Baustellen">
-      ${projectOpts}
-    </optgroup>
-    <optgroup label="🚜 Fahrzeuge &amp; Baumaschinen">
-      ${machineOpts}
-    </optgroup>
+    <optgroup label="🏗️ Bauvorhaben / Baustellen">${projectOpts}</optgroup>
+    <optgroup label="🚜 Fahrzeuge &amp; Baumaschinen">${machineOpts}</optgroup>
   `;
-
   if (currentVal) sel.value = currentVal;
 }
 updateDefectDropdown();
@@ -831,6 +846,7 @@ function switchTab(tab) {
   document.getElementById('tabInquiry').style.display = tab === 'inquiry' ? 'block' : 'none';
   document.getElementById('tabBl').style.display = tab === 'bl' ? 'block' : 'none';
   document.getElementById('tabFin').style.display = tab === 'fin' ? 'block' : 'none';
+  document.getElementById('tabTraining').style.display = tab === 'training' ? 'block' : 'none';
 
   document.getElementById('tabBtnReport').className = 'main-tab-btn' + (tab === 'report' ? ' active' : '');
   document.getElementById('tabBtnDefect').className = 'main-tab-btn' + (tab === 'defect' ? ' active-defect' : '');
@@ -838,6 +854,7 @@ function switchTab(tab) {
   document.getElementById('tabBtnInquiry').className = 'main-tab-btn' + (tab === 'inquiry' ? ' active-inq' : '');
   document.getElementById('tabBtnBl').className = 'main-tab-btn' + (tab === 'bl' ? ' active-bl' : '');
   document.getElementById('tabBtnFin').className = 'main-tab-btn' + (tab === 'fin' ? ' active-fin' : '');
+  document.getElementById('tabBtnTraining').className = 'main-tab-btn' + (tab === 'training' ? ' active-bl' : '');
 
   if (tab === 'defect' && !document.getElementById('defTime').value) {
     document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
@@ -845,6 +862,10 @@ function switchTab(tab) {
   if (tab === 'absence') loadAbsences();
   if (tab === 'bl') loadBlOverview();
   if (tab === 'fin') loadProjectFinances();
+  if (tab === 'training') {
+    initSigCanvas();
+    loadTrainingPortal();
+  }
 }
 
 function getVobClass(pct) {
@@ -876,63 +897,24 @@ function onBlStatusChange() {
 document.addEventListener('click', (e) => {
   const menu = document.getElementById('blStatusMenu');
   const btn = document.getElementById('blStatusBtn');
-  if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
-    menu.style.display = 'none';
-  }
+  if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) menu.style.display = 'none';
 });
 
-// === PROJEKTFINANZEN / NACHKALKULATION (NACH JAHREN GETRENNT) ===
+// === PROJEKTFINANZEN / NACHKALKULATION ===
 function selectFinYear(year) {
   selectedFinYear = String(year);
   const sel = document.getElementById('finOlderYearSelect');
   if (sel && (selectedFinYear === '2027' || selectedFinYear === '2026')) sel.value = '';
 
-  const c27 = document.getElementById('finYearCard2027');
-  const c26 = document.getElementById('finYearCard2026');
-  if (c27) c27.style.borderColor = selectedFinYear === '2027' ? '#2ecc71' : '#2a3a30';
-  if (c26) c26.style.borderColor = selectedFinYear === '2026' ? '#2ecc71' : '#2a3a30';
+  const b27 = document.getElementById('finYearBtn2027');
+  const b26 = document.getElementById('finYearBtn2026');
+  if (b27) b27.className = selectedFinYear === '2027' ? 'btn-ok' : 'btn-light';
+  if (b26) b26.className = selectedFinYear === '2026' ? 'btn-ok' : 'btn-light';
+
+  const hdr = document.getElementById('finHeaderTitle');
+  if (hdr) hdr.textContent = `💶 Projektfinanzen (${selectedFinYear})`;
 
   renderProjectFinances();
-}
-
-function calcYearStats(year, rate) {
-  const hrsMap = {};
-  finAllocsCache.forEach(r => {
-    if (!r.project_number || isExcludedFromVob(r.project_number)) return;
-    if (String(r.work_date || '').startsWith(year)) {
-      hrsMap[r.project_number] = (hrsMap[r.project_number] || 0) + Number(r.total_hours || 0);
-    }
-  });
-
-  const revMap = {};
-  const costMap = {};
-  finEntriesCache.forEach(e => {
-    if (!e.project_number || isExcludedFromVob(e.project_number)) return;
-    if (String(e.entry_date || '').startsWith(year)) {
-      const amt = Number(e.amount || 0);
-      if (e.entry_type === 'ausgang') revMap[e.project_number] = (revMap[e.project_number] || 0) + amt;
-      else costMap[e.project_number] = (costMap[e.project_number] || 0) + amt;
-    }
-  });
-
-  const allP = new Set([...Object.keys(hrsMap), ...Object.keys(revMap), ...Object.keys(costMap)]);
-  let profitSum = 0;
-  let totalHours = 0;
-  const pcts = [];
-
-  allP.forEach(p => {
-    const h = hrsMap[p] || 0;
-    const rev = revMap[p] || 0;
-    const cost = (costMap[p] || 0) + h * rate;
-    const prof = rev - cost;
-    const pct = rev > 0 ? (prof / rev) * 100 : (cost > 0 ? -100 : 0);
-    profitSum += prof;
-    totalHours += h;
-    if (rev > 0 || cost > 0) pcts.push(pct);
-  });
-
-  const avgPct = pcts.length > 0 ? pcts.reduce((a, b) => a + b, 0) / pcts.length : 0;
-  return { profitSum, avgPct, totalHours };
 }
 
 async function loadProjectFinances() {
@@ -963,22 +945,6 @@ function renderProjectFinances() {
 
   const rate = getFinHourlyRate();
 
-  // Feste Jahres-Karten 2027 & 2026 live aktualisieren
-  ['2027', '2026'].forEach(yr => {
-    const st = calcYearStats(yr, rate);
-    const euroEl = document.getElementById(`finYear${yr}Euro`);
-    const pctEl = document.getElementById(`finYear${yr}Pct`);
-    if (euroEl) {
-      euroEl.textContent = formatEuro(st.profitSum);
-      euroEl.className = 'kpi-val ' + (st.profitSum >= 0 ? 'kpi-green' : 'kpi-red');
-    }
-    if (pctEl) {
-      pctEl.textContent = st.avgPct.toFixed(1) + ' %';
-      pctEl.style.color = st.avgPct < 0 ? '#e74c3c' : (st.avgPct > 15 ? '#2ecc71' : '#f39c12');
-    }
-  });
-
-  // Stunden & Buchungen für das aktuell gewählte Jahr filtern
   finHoursByProject = {};
   finAllocsCache.forEach(r => {
     if (r.project_number && String(r.work_date || '').startsWith(selectedFinYear)) {
@@ -1001,24 +967,14 @@ function renderProjectFinances() {
   Object.keys(finHoursByProject).forEach(pNum => {
     if (isExcludedFromVob(pNum)) return;
     if (!projMap.has(pNum)) {
-      projMap.set(pNum, {
-        project_number: pNum,
-        name: pNum,
-        hours: Number(finHoursByProject[pNum] || 0),
-        entries: []
-      });
+      projMap.set(pNum, { project_number: pNum, name: pNum, hours: Number(finHoursByProject[pNum] || 0), entries: [] });
     }
   });
 
   activeEntries.forEach(e => {
     if (isExcludedFromVob(e.project_number)) return;
     if (!projMap.has(e.project_number)) {
-      projMap.set(e.project_number, {
-        project_number: e.project_number,
-        name: e.project_number,
-        hours: Number(finHoursByProject[e.project_number] || 0),
-        entries: []
-      });
+      projMap.set(e.project_number, { project_number: e.project_number, name: e.project_number, hours: Number(finHoursByProject[e.project_number] || 0), entries: [] });
     }
     projMap.get(e.project_number).entries.push(e);
   });
@@ -1050,23 +1006,18 @@ function renderProjectFinances() {
     totalHoursAll += p.hours;
     if (revenue > 0 || totalCost > 0) pctList.push(profitPct);
 
-    // Farbliche Markierung: < 0% = rot / 0.00% bis 15% = orange / > 15% = grün
     let statusCls = 'orange';
     if (profitPct < 0) statusCls = 'red';
     else if (profitPct > 15) statusCls = 'green';
 
-    const typeLabel = {
-      eingang: 'Material / Rechnung',
-      hofmaterial: 'Lager / Hof',
-      ausgang: 'Ausgangsrechnung'
-    };
+    const typeLabel = { eingang: 'Material / Rechnung', hofmaterial: 'Lager / Hof', ausgang: 'Ausgangsrechnung' };
 
     const entriesTable = p.entries.length === 0
       ? '<div style="color:#888; font-size:0.82rem; margin-top:6px;">Noch keine Rechnungen oder Lagerbuchungen für ' + selectedFinYear + '.</div>'
       : `
         <table class="summary-table" style="font-size:0.8rem;">
           <thead>
-            <tr><th>Datum</th><th>Typ</th><th>Bezeichnung</th><th>Betrag</th><th>Status</th><th></th></tr>
+            <tr><th>Datum</th><th>Typ</th><th>Bezeichnung</th><th>Netto</th><th>Status</th><th></th></tr>
           </thead>
           <tbody>
             ${p.entries.map(e => `
@@ -1075,6 +1026,7 @@ function renderProjectFinances() {
                 <td><span class="badge ${e.entry_type === 'ausgang' ? 'badge-ok' : ''}">${typeLabel[e.entry_type] || e.entry_type}</span></td>
                 <td>
                   ${e.title}
+                  ${e.notes ? `<span style="color:#999;font-size:0.72rem;"> (${e.notes})</span>` : ''}
                   ${e.pos_number ? `<br/><span style="color:#999;font-size:0.72rem;">Pos. ${e.pos_number}</span>` : ''}
                   ${e.pdf_url ? `<br/><a href="${e.pdf_url}" target="_blank" style="color:#6bb9f0;font-size:0.72rem;text-decoration:underline;">PDF öffnen</a>` : ''}
                 </td>
@@ -1139,13 +1091,20 @@ function renderProjectFinances() {
               </div>
             </div>
             <div class="row" style="margin-bottom:0;">
-              <div class="field" style="flex:2; min-width:150px;">
+              <div class="field" style="flex:2; min-width:140px;">
                 <label>Bezeichnung / Lieferant *</label>
                 <input type="text" id="fin_title_${safeId}" placeholder="z. B. 1. Abschlag oder Schotter Hof" />
               </div>
-              <div class="field" style="max-width:130px;">
+              <div class="field" style="max-width:120px;">
                 <label>Netto (€) *</label>
                 <input type="number" step="0.01" id="fin_amount_${safeId}" placeholder="0.00" />
+              </div>
+              <div class="field" style="max-width:125px;">
+                <label>MwSt.</label>
+                <select id="fin_vat_${safeId}">
+                  <option value="19">19 %</option>
+                  <option value="0">0 % (§ 13b)</option>
+                </select>
               </div>
               <button type="button" class="btn-ok" style="height:36px;" onclick="addFinEntry('${p.project_number}', '${safeId}')">Speichern</button>
             </div>
@@ -1160,26 +1119,38 @@ function renderProjectFinances() {
   const profitLabelEl = document.getElementById('finTotalProfitLabel');
   const profitValEl = document.getElementById('finTotalProfitVal');
   if (profitLabelEl && profitValEl) {
-    if (totalProfitEuro >= 0) {
-      profitLabelEl.textContent = `Kumulierter Gewinn (${selectedFinYear})`;
-      profitValEl.className = 'kpi-val kpi-green';
-    } else {
-      profitLabelEl.textContent = `Kumulierter Verlust (${selectedFinYear})`;
-      profitValEl.className = 'kpi-val kpi-red';
-    }
+    profitLabelEl.textContent = totalProfitEuro >= 0 ? `Jahresgewinn (${selectedFinYear})` : `Jahresverlust (${selectedFinYear})`;
+    profitValEl.className = 'kpi-val ' + (totalProfitEuro >= 0 ? 'kpi-green' : 'kpi-red');
     profitValEl.textContent = formatEuro(totalProfitEuro);
   }
 
   const avgPctEl = document.getElementById('finAvgPctVal');
   if (avgPctEl) {
     avgPctEl.textContent = avgPct.toFixed(1) + ' %';
-    avgPctEl.className = 'kpi-val ' + (avgPct < 0 ? 'kpi-red' : (avgPct > 15 ? 'kpi-green' : 'kpi-orange'));
+    avgPctEl.style.color = avgPct < 0 ? '#e74c3c' : (avgPct > 15 ? '#2ecc71' : '#f39c12');
   }
 
   const totalHrsLbl = document.getElementById('finTotalHoursLabel');
   const totalHrsEl = document.getElementById('finTotalHoursVal');
   if (totalHrsLbl) totalHrsLbl.textContent = `Gesamtstunden (${selectedFinYear})`;
   if (totalHrsEl) totalHrsEl.textContent = totalHoursAll.toFixed(2) + ' Std.';
+
+  const totalNettoUmsatz = activeEntries
+    .filter(e => e.entry_type === 'ausgang' && !isExcludedFromVob(e.project_number))
+    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+  const totalBruttoUmsatz = activeEntries
+    .filter(e => e.entry_type === 'ausgang' && !isExcludedFromVob(e.project_number))
+    .reduce((sum, e) => {
+      const amt = Number(e.amount || 0);
+      const isReverse = String(e.notes || '').includes('13b') || String(e.notes || '').includes('0%');
+      return sum + (isReverse ? amt : amt * 1.19);
+    }, 0);
+
+  const netEl = document.getElementById('finNettoUmsatzVal');
+  const bruEl = document.getElementById('finBruttoUmsatzVal');
+  if (netEl) netEl.textContent = formatEuro(totalNettoUmsatz);
+  if (bruEl) bruEl.textContent = formatEuro(totalBruttoUmsatz);
 
   container.innerHTML = sortedProjects.length === 0
     ? `<div style="color:#888;">Keine aktiven Bauprojekte für ${selectedFinYear} gefunden.</div>`
@@ -1207,7 +1178,7 @@ function renderExpensesDashboard(activeEntries) {
   activeEntries.forEach(e => {
     if (e.entry_type !== 'eingang') return;
     const pn = String(e.project_number || '').trim();
-    if (!isExcludedFromVob(pn)) return; // Baustellen-Rechnungen sind oben
+    if (!isExcludedFromVob(pn)) return;
 
     let cat = 'Sonstiges';
     let plate = 'Ohne Kennzeichen';
@@ -1302,6 +1273,8 @@ async function addFinEntry(projectNumber, safeId) {
   const pos_number = document.getElementById(`fin_pos_${safeId}`).value.trim() || null;
   const title = document.getElementById(`fin_title_${safeId}`).value.trim();
   const amount = Number(document.getElementById(`fin_amount_${safeId}`).value || 0);
+  const vatRate = document.getElementById(`fin_vat_${safeId}`)?.value || '19';
+  const notesVal = entry_type === 'ausgang' ? (vatRate === '0' ? '§13b' : '19%') : null;
 
   if (!title || amount <= 0) {
     st.style.color = 'var(--err)';
@@ -1317,6 +1290,7 @@ async function addFinEntry(projectNumber, safeId) {
       pos_number,
       title,
       amount,
+      notes: notesVal,
       is_paid: false,
       created_by: currentUser?.email || ''
     });
@@ -1342,6 +1316,7 @@ async function deleteFinEntry(id) {
   }
 }
 
+// === LIVE-STEMPELUHR, GERÄTE, VOB & LOGINS ===
 async function syncLiveCheckin(m) {
   if (!m.startTime) return;
   try {
@@ -1354,9 +1329,7 @@ async function syncLiveCheckin(m) {
       end_time: m.endTime ? m.endTime.toISOString() : null,
       created_by: currentUser?.email || ''
     }, { onConflict: 'work_date,employee_name' });
-  } catch (e) {
-    console.error('Live-Checkin Fehler:', e);
-  }
+  } catch (e) { console.error('Live-Checkin Fehler:', e); }
 }
 
 async function loadLiveCheckins() {
@@ -1364,25 +1337,14 @@ async function loadLiveCheckins() {
   if (!el) return;
   try {
     const today = new Date().toISOString().slice(0, 10);
-    const { data, error } = await sb
-      .from('live_checkins')
-      .select('*')
-      .eq('work_date', today)
-      .order('start_time', { ascending: true });
+    const { data, error } = await sb.from('live_checkins').select('*').eq('work_date', today).order('start_time', { ascending: true });
     if (error) throw error;
-
-    if (!data || data.length === 0) {
-      el.innerHTML = '<div style="color:#888;">Heute hat sich noch niemand eingestempelt.</div>';
-      return;
-    }
-
+    if (!data || data.length === 0) { el.innerHTML = '<div style="color:#888;">Heute hat sich noch niemand eingestempelt.</div>'; return; }
     const activeCount = data.filter(r => !r.end_time).length;
     const stoppedCount = data.length - activeCount;
-
     el.innerHTML = `
       <div style="font-size:0.82rem; color:#ccc; margin-bottom:8px;">
-        <strong>Aktiv:</strong> <span style="color:#8be08e;">${activeCount}</span> ·
-        <strong>Beendet:</strong> <span style="color:#ffb84d;">${stoppedCount}</span>
+        <strong>Aktiv:</strong> <span style="color:#8be08e;">${activeCount}</span> · <strong>Beendet:</strong> <span style="color:#ffb84d;">${stoppedCount}</span>
       </div>
       <div class="crew-list">
         ${data.map(r => {
@@ -1390,124 +1352,53 @@ async function loadLiveCheckins() {
           const stStr = new Date(r.start_time).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
           const enStr = r.end_time ? new Date(r.end_time).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '–';
           const roleBadge = r.role ? `<span class="badge badge-role-${r.role}">${r.role}</span>` : '';
-          const statusBadge = isRunning
-            ? '<span class="badge badge-ok">Läuft</span>'
-            : '<span class="badge badge-warn">Beendet</span>';
           return `
             <div class="crew-item ${isRunning ? 'running' : 'stopped'}">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span><strong>${r.employee_name}</strong> ${roleBadge}</span> ${statusBadge}
+                <span><strong>${r.employee_name}</strong> ${roleBadge}</span> ${isRunning ? '<span class="badge badge-ok">Läuft</span>' : '<span class="badge badge-warn">Beendet</span>'}
               </div>
               <div style="font-size:0.82rem; margin:6px 0; color:#ccc;">
                 Start: <strong>${stStr} Uhr</strong> | Ende: <strong>${enStr}${r.end_time ? ' Uhr' : ''}</strong><br/>
                 <span style="color:#999; font-size:0.76rem;">Von: ${r.created_by || '–'}</span>
               </div>
-            </div>
-          `;
+            </div>`;
         }).join('')}
-      </div>
-    `;
-  } catch (err) {
-    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
-  }
+      </div>`;
+  } catch (err) { el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`; }
 }
 
 async function loadMachineLocations() {
   const el = document.getElementById('machineLocationsContainer');
   if (!el) return;
   try {
-    const { data, error } = await sb
-      .from('daily_allocations')
-      .select('work_date, project_number, machines, created_by')
-      .not('machines', 'is', null)
-      .order('work_date', { ascending: false })
-      .limit(500);
+    const { data, error } = await sb.from('daily_allocations').select('work_date, project_number, machines, created_by').not('machines', 'is', null).order('work_date', { ascending: false }).limit(500);
     if (error) throw error;
-
     const latestMap = new Map();
     (data || []).forEach(row => {
       if (!row.machines) return;
       row.machines.split(',').map(s => s.trim()).filter(Boolean).forEach(mName => {
-        if (!latestMap.has(mName)) {
-          latestMap.set(mName, {
-            project_number: row.project_number,
-            work_date: row.work_date,
-            created_by: row.created_by
-          });
-        }
+        if (!latestMap.has(mName)) latestMap.set(mName, { project_number: row.project_number, work_date: row.work_date, created_by: row.created_by });
       });
     });
-
     machineLocCache = MACHINES.map(name => {
       const info = latestMap.get(name);
-      if (info) {
-        return {
-          name,
-          location: info.project_number,
-          work_date: info.work_date,
-          created_by: info.created_by || '–',
-          isLager: false
-        };
-      }
-      return {
-        name,
-        location: 'Lager',
-        work_date: null,
-        created_by: '–',
-        isLager: true
-      };
+      return info ? { name, location: info.project_number, work_date: info.work_date, created_by: info.created_by || '–', isLager: false }
+                  : { name, location: 'Lager', work_date: null, created_by: '–', isLager: true };
     });
-
     renderMachineLocations();
-  } catch (err) {
-    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
-  }
+  } catch (err) { el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`; }
 }
 
 function renderMachineLocations() {
   const el = document.getElementById('machineLocationsContainer');
   if (!el) return;
   const q = (document.getElementById('machineSearch')?.value || '').trim().toLowerCase();
-
-  const filtered = machineLocCache.filter(item => {
-    if (!q) return true;
-    return item.name.toLowerCase().includes(q) ||
-      item.location.toLowerCase().includes(q) ||
-      item.created_by.toLowerCase().includes(q);
-  });
-
-  if (filtered.length === 0) {
-    el.innerHTML = '<div style="color:#888;">Keine passenden Geräte gefunden.</div>';
-    return;
-  }
-
-  el.innerHTML = `
-    <table class="summary-table">
-      <thead>
-        <tr>
-          <th>Gerät / Maschine</th>
-          <th>Standort</th>
-          <th>Zuletzt gebucht</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${filtered.map(item => `
-          <tr>
-            <td><strong>${item.name}</strong></td>
-            <td>
-              ${item.isLager
-                ? `<span class="badge">Lager</span>`
-                : `<span class="badge badge-ok">${item.location}</span>`}
-            </td>
-            <td style="font-size:0.8rem; color:#ccc;">
-              ${item.work_date ? formatDateDE(item.work_date) : '–'}
-              ${item.created_by && item.created_by !== '–' ? `<br/><span style="color:#888;">${item.created_by}</span>` : ''}
-            </td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
-  `;
+  const filtered = machineLocCache.filter(item => !q || item.name.toLowerCase().includes(q) || item.location.toLowerCase().includes(q) || item.created_by.toLowerCase().includes(q));
+  if (filtered.length === 0) { el.innerHTML = '<div style="color:#888;">Keine passenden Geräte gefunden.</div>'; return; }
+  el.innerHTML = `<table class="summary-table"><thead><tr><th>Gerät / Maschine</th><th>Standort</th><th>Zuletzt gebucht</th></tr></thead><tbody>
+    ${filtered.map(item => `<tr><td><strong>${item.name}</strong></td><td>${item.isLager ? `<span class="badge">Lager</span>` : `<span class="badge badge-ok">${item.location}</span>`}</td>
+    <td style="font-size:0.8rem; color:#ccc;">${item.work_date ? formatDateDE(item.work_date) : '–'}${item.created_by !== '–' ? `<br/><span style="color:#888;">${item.created_by}</span>` : ''}</td></tr>`).join('')}
+  </tbody></table>`;
 }
 
 async function loadBlOverview() {
@@ -1522,62 +1413,34 @@ async function loadBlOverview() {
     ]);
     if (aErr) throw aErr;
     if (mErr) throw mErr;
-
     const allocMap = new Map();
     (allocs || []).forEach(a => allocMap.set(a.id, a));
-
     const groups = {};
     (meas || []).forEach(m => {
       const a = allocMap.get(m.allocation_id);
       const proj = m.project_number || a?.project_number || 'Ohne Projekt';
       const pos = (m.pos_number || a?.pos_number || 'o. Pos.').trim();
       const key = `${proj}__${pos}`;
-
-      if (!groups[key]) {
-        groups[key] = {
-          project_number: proj,
-          pos_number: pos,
-          description: a?.description || '',
-          unit: m.unit || '',
-          target_qty: 0,
-          actual_qty: 0,
-          target_hours: 0,
-          actual_hours: 0,
-          seenAllocs: new Set()
-        };
-      }
+      if (!groups[key]) groups[key] = { project_number: proj, pos_number: pos, description: a?.description || '', unit: m.unit || '', target_qty: 0, actual_qty: 0, target_hours: 0, actual_hours: 0, seenAllocs: new Set() };
       const g = groups[key];
       if (m.lv_target_qty && Number(m.lv_target_qty) > g.target_qty) g.target_qty = Number(m.lv_target_qty);
       if (m.lv_target_hours && Number(m.lv_target_hours) > g.target_hours) g.target_hours = Number(m.lv_target_hours);
       g.actual_qty += Number(m.daily_qty || 0);
-      if (a?.id && !g.seenAllocs.has(a.id)) {
-        g.seenAllocs.add(a.id);
-        g.actual_hours += Number(a.total_hours || 0);
-      }
+      if (a?.id && !g.seenAllocs.has(a.id)) { g.seenAllocs.add(a.id); g.actual_hours += Number(a.total_hours || 0); }
     });
-
-    blCachedItems = Object.values(groups).sort((x, y) => {
-      const pCmp = x.project_number.localeCompare(y.project_number);
-      return pCmp !== 0 ? pCmp : x.pos_number.localeCompare(y.pos_number);
-    });
-
+    blCachedItems = Object.values(groups).sort((x, y) => x.project_number.localeCompare(y.project_number) || x.pos_number.localeCompare(y.pos_number));
     const filterSel = document.getElementById('blProjectFilter');
     const prev = filterSel.value;
     const allProjNums = new Set(availableProjects.filter(p => !isExcludedFromVob(p.project_number)).map(p => p.project_number));
     blCachedItems.forEach(i => { if (!isExcludedFromVob(i.project_number)) allProjNums.add(i.project_number); });
     const sortedProjNums = [...allProjNums].sort();
-
-    filterSel.innerHTML = `<option value="ALL">Alle Projekte (${sortedProjNums.length})</option>` +
-      sortedProjNums.map(p => {
-        const meta = availableProjects.find(ap => ap.project_number === p);
-        return `<option value="${p}">${meta ? `${p} – ${meta.name}` : p}</option>`;
-      }).join('');
+    filterSel.innerHTML = `<option value="ALL">Alle Projekte (${sortedProjNums.length})</option>` + sortedProjNums.map(p => {
+      const meta = availableProjects.find(ap => ap.project_number === p);
+      return `<option value="${p}">${meta ? `${p} – ${meta.name}` : p}</option>`;
+    }).join('');
     if (sortedProjNums.includes(prev)) filterSel.value = prev;
-
     renderBlOverview();
-  } catch (err) {
-    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
-  }
+  } catch (err) { el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`; }
   loadLoginLogs();
 }
 
@@ -1585,500 +1448,181 @@ function renderBlOverview() {
   const el = document.getElementById('blSummaryContainer');
   const pFilter = document.getElementById('blProjectFilter').value;
   const selectedStatuses = Array.from(document.querySelectorAll('.bl-status-chk:checked')).map(c => c.value);
-
   const projectMap = new Map();
   availableProjects.forEach(ap => {
     if (isExcludedFromVob(ap.project_number)) return;
-    projectMap.set(ap.project_number, {
-      project_number: ap.project_number,
-      name: ap.name,
-      positions: [],
-      overallStatus: 'green', // Standard grün
-      cntGreen: 0,
-      cntOrange: 0,
-      cntRed: 0
-    });
+    projectMap.set(ap.project_number, { project_number: ap.project_number, name: ap.name, positions: [], overallStatus: 'green', cntGreen: 0, cntOrange: 0, cntRed: 0 });
   });
-
   blCachedItems.forEach(g => {
     if (isExcludedFromVob(g.project_number)) return;
-    if (!projectMap.has(g.project_number)) {
-      projectMap.set(g.project_number, {
-        project_number: g.project_number,
-        name: g.project_number,
-        positions: [],
-        overallStatus: 'green',
-        cntGreen: 0,
-        cntOrange: 0,
-        cntRed: 0
-      });
-    }
+    if (!projectMap.has(g.project_number)) projectMap.set(g.project_number, { project_number: g.project_number, name: g.project_number, positions: [], overallStatus: 'green', cntGreen: 0, cntOrange: 0, cntRed: 0 });
     const proj = projectMap.get(g.project_number);
     const qtyPct = g.target_qty > 0 ? (g.actual_qty / g.target_qty) * 100 : null;
     const hrsPct = g.target_hours > 0 ? (g.actual_hours / g.target_hours) * 100 : null;
-    const qCls = getVobClass(qtyPct);
-    const hCls = getVobClass(hrsPct);
-
-    let posStatus = 'green';
-    if (qCls === 'red' || hCls === 'red') posStatus = 'red';
-    else if (qCls === 'orange' || hCls === 'orange') posStatus = 'orange';
-
-    if (posStatus === 'red') proj.cntRed++;
-    else if (posStatus === 'orange') proj.cntOrange++;
-    else proj.cntGreen++;
-
-    if (proj.cntRed > 0) proj.overallStatus = 'red';
-    else if (proj.cntOrange > 0) proj.overallStatus = 'orange';
-    else proj.overallStatus = 'green';
-
+    const qCls = getVobClass(qtyPct), hCls = getVobClass(hrsPct);
+    let posStatus = (qCls === 'red' || hCls === 'red') ? 'red' : ((qCls === 'orange' || hCls === 'orange') ? 'orange' : 'green');
+    if (posStatus === 'red') proj.cntRed++; else if (posStatus === 'orange') proj.cntOrange++; else proj.cntGreen++;
+    proj.overallStatus = proj.cntRed > 0 ? 'red' : (proj.cntOrange > 0 ? 'orange' : 'green');
     proj.positions.push({ ...g, qtyPct, hrsPct, qCls, hCls, posStatus });
   });
-
-  const filteredProjects = [...projectMap.values()]
-    .sort((a, b) => a.project_number.localeCompare(b.project_number))
-    .filter(p => {
-      if (pFilter !== 'ALL' && p.project_number !== pFilter) return false;
-      if (!selectedStatuses.includes(p.overallStatus)) return false;
-      return true;
-    });
-
-  if (filteredProjects.length === 0) {
-    el.innerHTML = '<div style="color:#888;">Keine passenden Projekte gefunden.</div>';
-    return;
-  }
-
+  const filteredProjects = [...projectMap.values()].sort((a, b) => a.project_number.localeCompare(b.project_number))
+    .filter(p => (pFilter === 'ALL' || p.project_number === pFilter) && selectedStatuses.includes(p.overallStatus));
+  if (filteredProjects.length === 0) { el.innerHTML = '<div style="color:#888;">Keine passenden Projekte gefunden.</div>'; return; }
   el.innerHTML = filteredProjects.map(p => {
-    const statusLabel = p.overallStatus === 'red' ? '🔴 Kritisch (> 110 %)'
-      : (p.overallStatus === 'orange' ? '🟠 Achtung (90–110 %)' : '🟢 OK');
-
-    const countsHtml = p.positions.length > 0
-      ? `<span style="font-size:0.78rem; color:#ccc; margin-left:6px;">(${p.cntGreen}🟢 · ${p.cntOrange}🟠 · ${p.cntRed}🔴)</span>`
-      : `<span style="font-size:0.76rem; color:#888; margin-left:6px;">(0 Aufmaße)</span>`;
-
-    const bodyHtml = p.positions.length === 0
-      ? '<div style="color:#888; font-size:0.84rem;">Noch keine LV-Aufmaße für dieses Projekt gebucht.</div>'
-      : p.positions.map(g => `
-          <div class="pos-card alert-${g.posStatus}">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-              <div>
-                <span class="badge">Pos. ${g.pos_number}</span>
-                ${g.description ? `<strong style="color:#fff; margin-left:4px; font-size:0.86rem;">${g.description}</strong>` : ''}
-              </div>
-              <span class="vob-pill ${g.posStatus}">${g.posStatus === 'red' ? 'Rot' : (g.posStatus === 'orange' ? 'Orange' : 'Grün')}</span>
-            </div>
-
-            <div style="margin-top:6px;">
-              <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
-                <span><strong>Menge:</strong> ${g.actual_qty.toFixed(2)} ${g.unit} ${g.target_qty > 0 ? `/ ${g.target_qty.toFixed(2)} ${g.unit} Soll` : '(kein Soll)'}</span>
-                <span class="vob-pill ${g.qCls}">${g.qtyPct !== null ? g.qtyPct.toFixed(1) + ' %' : '–'}</span>
-              </div>
-              ${g.qtyPct !== null ? `<div class="vob-bar"><div class="vob-fill vob-${g.qCls}" style="width:${Math.min(100, g.qtyPct)}%;"></div></div>` : ''}
-            </div>
-
-            <div style="margin-top:8px;">
-              <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
-                <span><strong>Stunden:</strong> ${g.actual_hours.toFixed(2)} Std. ${g.target_hours > 0 ? `/ ${g.target_hours.toFixed(2)} Std. Soll` : '(kein Soll)'}</span>
-                <span class="vob-pill ${g.hCls}">${g.hrsPct !== null ? g.hrsPct.toFixed(1) + ' %' : '–'}</span>
-              </div>
-              ${g.hrsPct !== null ? `<div class="vob-bar"><div class="vob-fill vob-${g.hCls}" style="width:${Math.min(100, g.hrsPct)}%;"></div></div>` : ''}
-            </div>
-          </div>
-        `).join('');
-
-    return `
-      <details class="proj-accordion status-${p.overallStatus}">
-        <summary>
-          <div>
-            <strong style="color:#fff;">${p.project_number}</strong>
-            <span style="color:#ccc; font-size:0.86rem;"> – ${p.name}</span>
-            ${countsHtml}
-          </div>
-          <span class="vob-pill ${p.overallStatus}">${statusLabel}</span>
-        </summary>
-        <div class="proj-body">
-          ${bodyHtml}
+    const statusLabel = p.overallStatus === 'red' ? '🔴 Kritisch (> 110 %)' : (p.overallStatus === 'orange' ? '🟠 Achtung (90–110 %)' : '🟢 OK');
+    const countsHtml = p.positions.length > 0 ? `<span style="font-size:0.78rem; color:#ccc; margin-left:6px;">(${p.cntGreen}🟢 · ${p.cntOrange}🟠 · ${p.cntRed}🔴)</span>` : `<span style="font-size:0.76rem; color:#888; margin-left:6px;">(0 Aufmaße)</span>`;
+    const bodyHtml = p.positions.length === 0 ? '<div style="color:#888; font-size:0.84rem;">Noch keine LV-Aufmaße für dieses Projekt gebucht.</div>' :
+      p.positions.map(g => `<div class="pos-card alert-${g.posStatus}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <div><span class="badge">Pos. ${g.pos_number}</span>${g.description ? `<strong style="color:#fff; margin-left:4px; font-size:0.86rem;">${g.description}</strong>` : ''}</div>
+          <span class="vob-pill ${g.posStatus}">${g.posStatus === 'red' ? 'Rot' : (g.posStatus === 'orange' ? 'Orange' : 'Grün')}</span>
         </div>
-      </details>
-    `;
+        <div style="margin-top:6px;"><div style="display:flex; justify-content:space-between; font-size:0.82rem;"><span><strong>Menge:</strong> ${g.actual_qty.toFixed(2)} ${g.unit} ${g.target_qty > 0 ? `/ ${g.target_qty.toFixed(2)} ${g.unit} Soll` : '(kein Soll)'}</span><span class="vob-pill ${g.qCls}">${g.qtyPct !== null ? g.qtyPct.toFixed(1) + ' %' : '–'}</span></div>
+        ${g.qtyPct !== null ? `<div class="vob-bar"><div class="vob-fill vob-${g.qCls}" style="width:${Math.min(100, g.qtyPct)}%;"></div></div>` : ''}</div>
+        <div style="margin-top:8px;"><div style="display:flex; justify-content:space-between; font-size:0.82rem;"><span><strong>Stunden:</strong> ${g.actual_hours.toFixed(2)} Std. ${g.target_hours > 0 ? `/ ${g.target_hours.toFixed(2)} Std. Soll` : '(kein Soll)'}</span><span class="vob-pill ${g.hCls}">${g.hrsPct !== null ? g.hrsPct.toFixed(1) + ' %' : '–'}</span></div>
+        ${g.hrsPct !== null ? `<div class="vob-bar"><div class="vob-fill vob-${g.hCls}" style="width:${Math.min(100, g.hrsPct)}%;"></div></div>` : ''}</div>
+      </div>`).join('');
+    return `<details class="proj-accordion status-${p.overallStatus}"><summary><div><strong style="color:#fff;">${p.project_number}</strong><span style="color:#ccc; font-size:0.86rem;"> – ${p.name}</span>${countsHtml}</div><span class="vob-pill ${p.overallStatus}">${statusLabel}</span></summary><div class="proj-body">${bodyHtml}</div></details>`;
   }).join('');
 }
 
+// === ABWESENHEIT ===
 function syncAbsYear(val) {
   document.getElementById('absYearFilter').value = val;
   document.getElementById('absYearFilterAdmin').value = val;
   loadAbsences();
 }
-
 function calcWorkdays(startStr, endStr, halfDay) {
   if (!startStr || !endStr) return 0;
   if (halfDay && startStr === endStr) return 0.5;
-  const s = new Date(startStr + 'T00:00:00');
-  const e = new Date(endStr + 'T00:00:00');
+  const s = new Date(startStr + 'T00:00:00'), e = new Date(endStr + 'T00:00:00');
   let days = 0;
-  for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
-    const dow = d.getDay();
-    if (dow !== 0 && dow !== 6) days++;
-  }
+  for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) { const dow = d.getDay(); if (dow !== 0 && dow !== 6) days++; }
   if (halfDay && days > 0) days = Math.max(0.5, days - 0.5);
   return days;
 }
-
-function formatDateDE(iso) {
-  if (!iso) return '';
-  const parts = iso.split('-');
-  return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : iso;
-}
+function formatDateDE(iso) { if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : iso; }
 
 async function loadAbsences() {
   const sumEl = document.getElementById('absSummaryContainer');
   const listEl = document.getElementById('absListContainer');
   const year = document.getElementById('absYearFilter').value || '2026';
-
   try {
-    const { data, error } = await sb
-      .from('absences')
-      .select('*')
-      .gte('start_date', `${year}-01-01`)
-      .lte('start_date', `${year}-12-31`)
-      .order('start_date', { ascending: false });
-
+    const { data, error } = await sb.from('absences').select('*').gte('start_date', `${year}-01-01`).lte('start_date', `${year}-12-31`).order('start_date', { ascending: false });
     if (error) throw error;
-
     const allRows = data || [];
-
     if (canSeeBl) {
       const stats = {};
       allRows.forEach(r => {
         const name = (r.employee_name || 'Unbekannt').trim();
         if (!stats[name]) stats[name] = { approved: 0, requested: 0, sick: 0, other: 0 };
         const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
-        if (r.absence_type === 'Urlaub (Antrag)') {
-          if (r.status === 'genehmigt') stats[name].approved += days;
-          else if (r.status === 'beantragt') stats[name].requested += days;
-        } else if (r.absence_type === 'Krank') {
-          stats[name].sick += days;
-        } else {
-          stats[name].other += days;
-        }
+        if (r.absence_type === 'Urlaub (Antrag)') { if (r.status === 'genehmigt') stats[name].approved += days; else if (r.status === 'beantragt') stats[name].requested += days; }
+        else if (r.absence_type === 'Krank') stats[name].sick += days; else stats[name].other += days;
       });
-
       const names = Object.keys(stats).sort();
-      if (names.length === 0) {
-        sumEl.innerHTML = `<div style="color:#888;">Für ${year} sind noch keine Abwesenheiten eingetragen.</div>`;
-      } else {
-        sumEl.innerHTML = `
-          <table class="summary-table">
-            <thead>
-              <tr>
-                <th>Mitarbeiter</th>
-                <th>Urlaub genehmigt</th>
-                <th>Resturlaub (30 − 7 Weihn.)</th>
-                <th>Beantragt</th>
-                <th>Krank</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${names.map(n => {
-                const rest = Math.max(0, 30 - 7 - stats[n].approved);
-                return `
-                <tr>
-                  <td><strong>${n}</strong></td>
-                  <td>${stats[n].approved} T.</td>
-                  <td>${rest} T.</td>
-                  <td>${stats[n].requested} T.</td>
-                  <td>${stats[n].sick} T.</td>
-                </tr>
-              `;
-              }).join('')}
-            </tbody>
-          </table>
-        `;
-      }
+      sumEl.innerHTML = names.length === 0 ? `<div style="color:#888;">Für ${year} sind noch keine Abwesenheiten eingetragen.</div>` :
+        `<table class="summary-table"><thead><tr><th>Mitarbeiter</th><th>Urlaub genehmigt</th><th>Resturlaub (30 − 7 Weihn.)</th><th>Beantragt</th><th>Krank</th></tr></thead><tbody>
+        ${names.map(n => `<tr><td><strong>${n}</strong></td><td>${stats[n].approved} T.</td><td>${Math.max(0, 30 - 7 - stats[n].approved)} T.</td><td>${stats[n].requested} T.</td><td>${stats[n].sick} T.</td></tr>`).join('')}
+        </tbody></table>`;
     }
-
-    const visibleRows = canSeeBl
-      ? allRows
-      : allRows.filter(r => r.absence_type === 'Urlaub (Antrag)');
-
-    if (visibleRows.length === 0) {
-      listEl.innerHTML = `<div style="color:#888;">Keine Einträge für ${year}.</div>`;
-    } else {
-      listEl.innerHTML = visibleRows.map(r => {
-        const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
-        let badgeCls = 'badge-run';
-        if (r.status === 'genehmigt') badgeCls = 'badge-ok';
-        else if (r.status === 'abgelehnt') badgeCls = 'badge-err';
-        else if (r.status === 'beantragt') badgeCls = 'badge-warn';
-
-        const adminBtns = (isAdmin && r.absence_type === 'Urlaub (Antrag)' && r.status === 'beantragt') ? `
-          <div style="display:flex; gap:6px; margin-top:8px;">
-            <button type="button" class="btn-ok" style="padding:5px 10px;font-size:0.78rem;" onclick="updateAbsenceStatus('${r.id}', 'genehmigt')">✅ Genehmigen</button>
-            <button type="button" class="btn-err" style="padding:5px 10px;font-size:0.78rem;" onclick="updateAbsenceStatus('${r.id}', 'abgelehnt')">❌ Ablehnen</button>
-          </div>
-        ` : '';
-
-        return `
-          <div class="abs-item">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-              <strong>${r.employee_name} – ${r.absence_type}</strong>
-              <span class="badge ${badgeCls}">${r.status}</span>
-            </div>
-            <div style="font-size:0.83rem; color:#ccc; margin-top:4px;">
-              ${formatDateDE(r.start_date)} – ${formatDateDE(r.end_date)} (${days} Werktag${days === 1 ? '' : 'e'}${r.half_day ? ', halber Tag' : ''})
-              ${(canSeeBl && r.notes) ? `<br/><span style="color:#aaa;">Notiz: ${r.notes}</span>` : ''}
-            </div>
-            ${adminBtns}
-          </div>
-        `;
-      }).join('');
-    }
-  } catch (err) {
-    if (canSeeBl) sumEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
-    listEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
-  }
+    const visibleRows = canSeeBl ? allRows : allRows.filter(r => r.absence_type === 'Urlaub (Antrag)');
+    listEl.innerHTML = visibleRows.length === 0 ? `<div style="color:#888;">Keine Einträge für ${year}.</div>` : visibleRows.map(r => {
+      const days = calcWorkdays(r.start_date, r.end_date, r.half_day);
+      let badgeCls = r.status === 'genehmigt' ? 'badge-ok' : (r.status === 'abgelehnt' ? 'badge-err' : (r.status === 'beantragt' ? 'badge-warn' : 'badge-run'));
+      const adminBtns = (isAdmin && r.absence_type === 'Urlaub (Antrag)' && r.status === 'beantragt') ? `<div style="display:flex; gap:6px; margin-top:8px;">
+        <button type="button" class="btn-ok" style="padding:5px 10px;font-size:0.78rem;" onclick="updateAbsenceStatus('${r.id}', 'genehmigt')">✅ Genehmigen</button>
+        <button type="button" class="btn-err" style="padding:5px 10px;font-size:0.78rem;" onclick="updateAbsenceStatus('${r.id}', 'abgelehnt')">❌ Ablehnen</button></div>` : '';
+      return `<div class="abs-item"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <strong>${r.employee_name} – ${r.absence_type}</strong><span class="badge ${badgeCls}">${r.status}</span></div>
+        <div style="font-size:0.83rem; color:#ccc; margin-top:4px;">${formatDateDE(r.start_date)} – ${formatDateDE(r.end_date)} (${days} Werktag${days === 1 ? '' : 'e'}${r.half_day ? ', halber Tag' : ''})
+        ${(canSeeBl && r.notes) ? `<br/><span style="color:#aaa;">Notiz: ${r.notes}</span>` : ''}</div>${adminBtns}</div>`;
+    }).join('');
+  } catch (err) { listEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`; }
 }
 
 async function updateAbsenceStatus(id, newStatus) {
   try {
     const { error } = await sb.from('absences').update({ status: newStatus }).eq('id', id);
     if (error) throw error;
-    loadAbsences();
-    checkVacationNotifications();
-  } catch (err) {
-    alert('Status konnte nicht geändert werden: ' + err.message);
-  }
+    loadAbsences(); checkVacationNotifications();
+  } catch (err) { alert('Status konnte nicht geändert werden: ' + err.message); }
 }
 
+// === FOTOS & UPLOAD ===
 async function handleAbsPhoto(input) {
-  if (!input.files || input.files.length === 0) return;
-  const maxPhotos = 5;
-  const files = Array.from(input.files);
-
-  if (absPhotos.length + files.length > maxPhotos) {
-    alert(`Maximal ${maxPhotos} Nachweise/Fotos möglich.`);
+  if (!input.files || !input.files.length) return;
+  for (const file of Array.from(input.files).slice(0, 5 - absPhotos.length)) {
+    try { absPhotos.push(await compressImage(file)); } catch (e) { alert('Foto-Fehler: ' + e.message); }
   }
-
-  for (const file of files.slice(0, maxPhotos - absPhotos.length)) {
-    try {
-      const { blob, dataUrl } = await compressImage(file);
-      absPhotos.push({ blob, dataUrl });
-    } catch (e) {
-      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
-    }
-  }
-  input.value = '';
-  renderAbsPhotos();
+  input.value = ''; renderAbsPhotos();
 }
-
 function renderAbsPhotos() {
-  const list = document.getElementById('absPhotoPreviewList');
-  const clearBtn = document.getElementById('absPhotoClear');
-  if (!list) return;
-
-  if (absPhotos.length === 0) {
-    list.innerHTML = '';
-    if (clearBtn) clearBtn.style.display = 'none';
-    return;
-  }
-
-  if (clearBtn) clearBtn.style.display = 'inline-block';
-  list.innerHTML = absPhotos.map((p, idx) => `
-    <div style="position:relative; display:inline-block;">
-      <img src="${p.dataUrl}" class="photo-preview" />
-      <button type="button" onclick="removeAbsPhoto(${idx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
-    </div>
-  `).join('');
+  const list = document.getElementById('absPhotoPreviewList'), btn = document.getElementById('absPhotoClear');
+  if (!absPhotos.length) { list.innerHTML = ''; btn.style.display = 'none'; return; }
+  btn.style.display = 'inline-block';
+  list.innerHTML = absPhotos.map((p, i) => `<div style="position:relative;display:inline-block;"><img src="${p.dataUrl}" class="photo-preview"/><button type="button" onclick="absPhotos.splice(${i},1);renderAbsPhotos();" style="position:absolute;top:-6px;right:-6px;background:#e74c3c;color:#fff;border-radius:50%;width:20px;height:20px;padding:0;font-size:0.72rem;line-height:20px;">✕</button></div>`).join('');
 }
-
-function removeAbsPhoto(idx) {
-  absPhotos.splice(idx, 1);
-  renderAbsPhotos();
-}
-
-function clearAbsPhoto() {
-  absPhotos = [];
-  renderAbsPhotos();
-}
+function clearAbsPhoto() { absPhotos = []; renderAbsPhotos(); }
 
 async function handleInqPhoto(input) {
-  if (!input.files || input.files.length === 0) return;
-  const maxPhotos = 5;
-  const files = Array.from(input.files);
-
-  if (inqPhotos.length + files.length > maxPhotos) {
-    alert(`Maximal ${maxPhotos} Fotos pro Anfrage möglich.`);
+  if (!input.files || !input.files.length) return;
+  for (const file of Array.from(input.files).slice(0, 5 - inqPhotos.length)) {
+    try { inqPhotos.push(await compressImage(file)); } catch (e) { alert('Foto-Fehler: ' + e.message); }
   }
-
-  for (const file of files.slice(0, maxPhotos - inqPhotos.length)) {
-    try {
-      const { blob, dataUrl } = await compressImage(file);
-      inqPhotos.push({ blob, dataUrl });
-    } catch (e) {
-      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
-    }
-  }
-  input.value = '';
-  renderInqPhotos();
+  input.value = ''; renderInqPhotos();
 }
-
 function renderInqPhotos() {
-  const list = document.getElementById('inqPhotoPreviewList');
-  const clearBtn = document.getElementById('inqPhotoClear');
-  if (!list) return;
-
-  if (inqPhotos.length === 0) {
-    list.innerHTML = '';
-    if (clearBtn) clearBtn.style.display = 'none';
-    return;
-  }
-
-  if (clearBtn) clearBtn.style.display = 'inline-block';
-  list.innerHTML = inqPhotos.map((p, idx) => `
-    <div style="position:relative; display:inline-block;">
-      <img src="${p.dataUrl}" class="photo-preview" />
-      <button type="button" onclick="removeInqPhoto(${idx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
-    </div>
-  `).join('');
+  const list = document.getElementById('inqPhotoPreviewList'), btn = document.getElementById('inqPhotoClear');
+  if (!inqPhotos.length) { list.innerHTML = ''; btn.style.display = 'none'; return; }
+  btn.style.display = 'inline-block';
+  list.innerHTML = inqPhotos.map((p, i) => `<div style="position:relative;display:inline-block;"><img src="${p.dataUrl}" class="photo-preview"/><button type="button" onclick="inqPhotos.splice(${i},1);renderInqPhotos();" style="position:absolute;top:-6px;right:-6px;background:#e74c3c;color:#fff;border-radius:50%;width:20px;height:20px;padding:0;font-size:0.72rem;line-height:20px;">✕</button></div>`).join('');
 }
-
-function removeInqPhoto(idx) {
-  inqPhotos.splice(idx, 1);
-  renderInqPhotos();
-}
-
-function clearInqPhoto() {
-  inqPhotos = [];
-  renderInqPhotos();
-}
+function clearInqPhoto() { inqPhotos = []; renderInqPhotos(); }
 
 async function submitAbsence() {
   const st = document.getElementById('absStatus');
   const employee_name = document.getElementById('absEmployee').value.trim();
   const absence_type = document.getElementById('absType').value;
-  const start_date = document.getElementById('absStart').value;
-  const end_date = document.getElementById('absEnd').value;
-  const half_day = document.getElementById('absHalfDay').checked;
-  const notes = document.getElementById('absNotes').value.trim();
-
-  if (!employee_name || !start_date || !end_date) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Bitte Mitarbeitername, Startdatum und Enddatum angeben.';
-    return;
-  }
-  if (end_date < start_date) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Das Enddatum darf nicht vor dem Startdatum liegen.';
-    return;
-  }
-
-  st.style.color = '#fff';
-  st.textContent = 'Speichere Abwesenheit...';
-
+  const start_date = document.getElementById('absStart').value, end_date = document.getElementById('absEnd').value;
+  const half_day = document.getElementById('absHalfDay').checked, notes = document.getElementById('absNotes').value.trim();
+  if (!employee_name || !start_date || !end_date) { st.style.color = 'var(--err)'; st.textContent = 'Bitte Mitarbeitername, Startdatum und Enddatum angeben.'; return; }
+  if (end_date < start_date) { st.style.color = 'var(--err)'; st.textContent = 'Das Enddatum darf nicht vor dem Startdatum liegen.'; return; }
+  st.style.color = '#fff'; st.textContent = 'Speichere Abwesenheit...';
   try {
-    const uploadedUrls = [];
-    for (const p of absPhotos) {
-      const url = await uploadPhotoToSupabase(p.blob, 'abwesenheit');
-      uploadedUrls.push(url);
-    }
-
-    const initialStatus = absence_type === 'Urlaub (Antrag)' ? 'beantragt' : 'gemeldet';
-
-    const { error } = await sb.from('absences').insert({
-      employee_name,
-      absence_type,
-      start_date,
-      end_date,
-      half_day,
-      notes: notes || null,
-      photo_url: uploadedUrls.length > 0 ? uploadedUrls.join('\n') : null,
-      status: initialStatus,
-      reported_by: currentUser?.email || ''
-    });
+    const urls = []; for (const p of absPhotos) urls.push(await uploadPhotoToSupabase(p.blob, 'abwesenheit'));
+    const { error } = await sb.from('absences').insert({ employee_name, absence_type, start_date, end_date, half_day, notes: notes || null, photo_url: urls.length ? urls.join('\n') : null, status: absence_type === 'Urlaub (Antrag)' ? 'beantragt' : 'gemeldet', reported_by: currentUser?.email || '' });
     if (error) throw error;
-
-    st.style.color = 'var(--ok)';
-    st.textContent = `Abwesenheit (${absence_type}) erfolgreich gespeichert!`;
-    document.getElementById('absEmployee').value = '';
-    document.getElementById('absNotes').value = '';
-    document.getElementById('absHalfDay').checked = false;
-    clearAbsPhoto();
-    loadAbsences();
-  } catch (err) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Fehler beim Speichern: ' + err.message;
-  }
+    st.style.color = 'var(--ok)'; st.textContent = `Abwesenheit (${absence_type}) erfolgreich gespeichert!`;
+    document.getElementById('absEmployee').value = ''; document.getElementById('absNotes').value = ''; document.getElementById('absHalfDay').checked = false;
+    clearAbsPhoto(); loadAbsences();
+  } catch (err) { st.style.color = 'var(--err)'; st.textContent = 'Fehler beim Speichern: ' + err.message; }
 }
 
 async function submitInquiry() {
   const st = document.getElementById('inqStatus');
-  if (!INQUIRY_SCRIPT_URL || INQUIRY_SCRIPT_URL.includes('DEINE_GOOGLE')) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Bitte zuerst die Google-Apps-Script Web-App-URL in der index.html eintragen.';
-    return;
-  }
-
+  if (!INQUIRY_SCRIPT_URL || INQUIRY_SCRIPT_URL.includes('DEINE_GOOGLE')) { st.style.color = 'var(--err)'; st.textContent = 'Bitte zuerst die Google-Apps-Script Web-App-URL in der index.html eintragen.'; return; }
   const payload = {
-    inquiry_date: document.getElementById('inqDate').value,
-    year: document.getElementById('inqYear').value,
-    assignee: document.getElementById('inqAssignee').value,
-    client_name: document.getElementById('inqClient').value.trim(),
-    contact_person: document.getElementById('inqContactPerson').value.trim(),
-    contact_info: document.getElementById('inqContactInfo').value.trim(),
-    project_name: document.getElementById('inqProject').value.trim(),
-    location: document.getElementById('inqLocation').value.trim(),
-    deadline: document.getElementById('inqDeadline').value,
-    est_volume: document.getElementById('inqVolume').value.trim(),
-    trade_desc: document.getElementById('inqTrade').value.trim(),
-    status: document.getElementById('inqStatusSelect').value,
-    notes: document.getElementById('inqNotes').value.trim(),
-    created_by: currentUser?.email || ''
+    inquiry_date: document.getElementById('inqDate').value, year: document.getElementById('inqYear').value, assignee: document.getElementById('inqAssignee').value,
+    client_name: document.getElementById('inqClient').value.trim(), contact_person: document.getElementById('inqContactPerson').value.trim(),
+    contact_info: document.getElementById('inqContactInfo').value.trim(), project_name: document.getElementById('inqProject').value.trim(),
+    location: document.getElementById('inqLocation').value.trim(), deadline: document.getElementById('inqDeadline').value,
+    est_volume: document.getElementById('inqVolume').value.trim(), trade_desc: document.getElementById('inqTrade').value.trim(),
+    status: document.getElementById('inqStatusSelect').value, notes: document.getElementById('inqNotes').value.trim(), created_by: currentUser?.email || ''
   };
-
-  if (!payload.inquiry_date || !payload.client_name || !payload.project_name) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Bitte Anfragedatum, Kunde und Bauvorhaben/Projektname ausfüllen.';
-    return;
-  }
-
-  st.style.color = '#fff';
-  st.textContent = 'Lade Fotos hoch & lege Anfrage/Ordner an...';
-
+  if (!payload.inquiry_date || !payload.client_name || !payload.project_name) { st.style.color = 'var(--err)'; st.textContent = 'Bitte Anfragedatum, Kunde und Bauvorhaben/Projektname ausfüllen.'; return; }
+  st.style.color = '#fff'; st.textContent = 'Lade Fotos hoch & lege Anfrage/Ordner an...';
   try {
-    const uploadedUrls = [];
-    for (const p of inqPhotos) {
-      const url = await uploadPhotoToSupabase(p.blob, 'anfrage');
-      uploadedUrls.push(url);
-    }
-    payload.photo_urls = uploadedUrls;
-    payload.photo_url = uploadedUrls.length > 0 ? uploadedUrls.join('\n') : '';
-
-    const res = await fetch(INQUIRY_SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
+    const urls = []; for (const p of inqPhotos) urls.push(await uploadPhotoToSupabase(p.blob, 'anfrage'));
+    payload.photo_urls = urls; payload.photo_url = urls.length ? urls.join('\n') : '';
+    const res = await fetch(INQUIRY_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Unbekannter Fehler im Apps Script');
-
+    if (!json.ok) throw new Error(json.error || 'Fehler im Apps Script');
     st.style.color = 'var(--ok)';
-    st.innerHTML = json.folderUrl
-      ? `Anfrage eingetragen &amp; Ordner erstellt! <a href="${json.folderUrl}" target="_blank" style="color:#48c9b0;text-decoration:underline;">Ordner öffnen</a>`
-      : `Anfrage erfolgreich weitergeleitet!`;
-
-    document.getElementById('inqClient').value = '';
-    document.getElementById('inqContactPerson').value = '';
-    document.getElementById('inqContactInfo').value = '';
-    document.getElementById('inqProject').value = '';
-    document.getElementById('inqLocation').value = '';
-    document.getElementById('inqDeadline').value = '';
-    document.getElementById('inqVolume').value = '';
-    document.getElementById('inqTrade').value = '';
-    document.getElementById('inqNotes').value = '';
+    st.innerHTML = json.folderUrl ? `Anfrage eingetragen &amp; Ordner erstellt! <a href="${json.folderUrl}" target="_blank" style="color:#48c9b0;text-decoration:underline;">Ordner öffnen</a>` : 'Anfrage erfolgreich weitergeleitet!';
+    ['inqClient','inqContactPerson','inqContactInfo','inqProject','inqLocation','inqDeadline','inqVolume','inqTrade','inqNotes'].forEach(id => document.getElementById(id).value = '');
     clearInqPhoto();
-  } catch (err) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Fehler beim Anlegen: ' + err.message;
-  }
+  } catch (err) { st.style.color = 'var(--err)'; st.textContent = 'Fehler beim Anlegen: ' + err.message; }
 }
 
 function compressImage(file, maxWidth = 1280, quality = 0.72) {
@@ -2088,232 +1632,104 @@ function compressImage(file, maxWidth = 1280, quality = 0.72) {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        let w = img.width;
-        let h = img.height;
-        if (w > maxWidth) {
-          h = Math.round(h * (maxWidth / w));
-          w = maxWidth;
-        }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        canvas.toBlob((blob) => {
-          if (blob) resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', quality) });
-          else reject(new Error('Bild-Komprimierung fehlgeschlagen'));
-        }, 'image/jpeg', quality);
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => blob ? resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', quality) }) : reject(new Error('Bild-Fehler')), 'image/jpeg', quality);
       };
-      img.onerror = reject;
-      img.src = e.target.result;
+      img.onerror = reject; img.src = e.target.result;
     };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
+    reader.onerror = reject; reader.readAsDataURL(file);
   });
 }
 
 async function uploadPhotoToSupabase(blob, prefix) {
   const fileName = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`;
-  const { error } = await sb.storage.from(PHOTO_BUCKET).upload(fileName, blob, {
-    contentType: 'image/jpeg',
-    upsert: false
-  });
+  const { error } = await sb.storage.from(PHOTO_BUCKET).upload(fileName, blob, { contentType: 'image/jpeg', upsert: false });
   if (error) throw error;
-  const { data } = sb.storage.from(PHOTO_BUCKET).getPublicUrl(fileName);
-  return data.publicUrl;
+  return sb.storage.from(PHOTO_BUCKET).getPublicUrl(fileName).data.publicUrl;
 }
 
 async function handleDefectPhoto(input) {
-  if (!input.files || input.files.length === 0) return;
-  const maxPhotos = 5;
-  const files = Array.from(input.files);
-
-  if (defectPhotos.length + files.length > maxPhotos) {
-    alert(`Maximal ${maxPhotos} Fotos pro Mangelmeldung möglich.`);
+  if (!input.files || !input.files.length) return;
+  for (const file of Array.from(input.files).slice(0, 5 - defectPhotos.length)) {
+    try { defectPhotos.push(await compressImage(file)); } catch (e) { alert('Foto-Fehler: ' + e.message); }
   }
-
-  for (const file of files.slice(0, maxPhotos - defectPhotos.length)) {
-    try {
-      const { blob, dataUrl } = await compressImage(file);
-      defectPhotos.push({ blob, dataUrl });
-    } catch (e) {
-      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
-    }
-  }
-  input.value = '';
-  renderDefectPhotos();
+  input.value = ''; renderDefectPhotos();
 }
-
 function renderDefectPhotos() {
-  const list = document.getElementById('defPhotoPreviewList');
-  const clearBtn = document.getElementById('defPhotoClear');
-  if (!list) return;
-
-  if (defectPhotos.length === 0) {
-    list.innerHTML = '';
-    if (clearBtn) clearBtn.style.display = 'none';
-    return;
-  }
-
-  if (clearBtn) clearBtn.style.display = 'inline-block';
-  list.innerHTML = defectPhotos.map((p, idx) => `
-    <div style="position:relative; display:inline-block;">
-      <img src="${p.dataUrl}" class="photo-preview" />
-      <button type="button" onclick="removeDefectPhoto(${idx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
-    </div>
-  `).join('');
+  const list = document.getElementById('defPhotoPreviewList'), btn = document.getElementById('defPhotoClear');
+  if (!defectPhotos.length) { list.innerHTML = ''; btn.style.display = 'none'; return; }
+  btn.style.display = 'inline-block';
+  list.innerHTML = defectPhotos.map((p, i) => `<div style="position:relative;display:inline-block;"><img src="${p.dataUrl}" class="photo-preview"/><button type="button" onclick="defectPhotos.splice(${i},1);renderDefectPhotos();" style="position:absolute;top:-6px;right:-6px;background:#e74c3c;color:#fff;border-radius:50%;width:20px;height:20px;padding:0;font-size:0.72rem;line-height:20px;">✕</button></div>`).join('');
 }
-
-function removeDefectPhoto(idx) {
-  defectPhotos.splice(idx, 1);
-  renderDefectPhotos();
-}
-
-function clearDefectPhoto() {
-  defectPhotos = [];
-  renderDefectPhotos();
-}
+function clearDefectPhoto() { defectPhotos = []; renderDefectPhotos(); }
 
 async function submitDefect() {
   const st = document.getElementById('defectStatus');
-  const reporter_name = document.getElementById('defReporter').value.trim();
-  const incident_time = document.getElementById('defTime').value;
-  const severity = document.getElementById('defSeverity').value;
-  const asset_name = document.getElementById('defAsset').value;
-  const category = document.getElementById('defCategory').value;
-  const cause_by = document.getElementById('defCause').value.trim();
-  const description = document.getElementById('defDesc').value.trim();
-  const location = document.getElementById('defLocation').value.trim();
-
-  if (!reporter_name || !incident_time || !description || !location) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Bitte Meldeperson, Uhrzeit, Hergang/Beschreibung und Ort angeben.';
-    return;
-  }
-
-  st.style.color = '#fff';
-  st.textContent = 'Sende Mangelmeldung...';
-
+  const reporter_name = document.getElementById('defReporter').value.trim(), incident_time = document.getElementById('defTime').value;
+  const severity = document.getElementById('defSeverity').value, asset_name = document.getElementById('defAsset').value;
+  const category = document.getElementById('defCategory').value, cause_by = document.getElementById('defCause').value.trim();
+  const description = document.getElementById('defDesc').value.trim(), location = document.getElementById('defLocation').value.trim();
+  if (!reporter_name || !incident_time || !description || !location) { st.style.color = 'var(--err)'; st.textContent = 'Bitte Meldeperson, Uhrzeit, Hergang/Beschreibung und Ort angeben.'; return; }
+  st.style.color = '#fff'; st.textContent = 'Sende Mangelmeldung...';
   try {
-    const uploadedUrls = [];
-    for (const p of defectPhotos) {
-      const url = await uploadPhotoToSupabase(p.blob, 'mangel');
-      uploadedUrls.push(url);
-    }
-
+    const urls = []; for (const p of defectPhotos) urls.push(await uploadPhotoToSupabase(p.blob, 'mangel'));
     const { error } = await sb.from('defect_reports').insert({
-      report_date: document.getElementById('workDate').value || new Date().toISOString().slice(0, 10),
-      reporter_name,
-      incident_time,
-      severity,
-      asset_name,
-      category,
-      cause_by: cause_by || null,
-      urgency: severity === 'kritisch' ? 'Stopp! Nicht einsatzbereit' : 'Normal',
-      description,
-      location,
-      photo_url: uploadedUrls.length > 0 ? uploadedUrls.join('\n') : null,
-      reported_by: currentUser?.email || '',
-      status: 'offen'
+      report_date: document.getElementById('workDate').value || todayIso, reporter_name, incident_time, severity, asset_name, category,
+      cause_by: cause_by || null, urgency: severity === 'kritisch' ? 'Stopp! Nicht einsatzbereit' : 'Normal', description, location,
+      photo_url: urls.length ? urls.join('\n') : null, reported_by: currentUser?.email || '', status: 'offen'
     });
     if (error) throw error;
-
-    st.style.color = 'var(--ok)';
-    st.textContent = 'Mangel erfolgreich gemeldet!';
-    document.getElementById('defReporter').value = '';
-    document.getElementById('defCause').value = '';
-    document.getElementById('defDesc').value = '';
-    document.getElementById('defLocation').value = '';
+    st.style.color = 'var(--ok)'; st.textContent = 'Mangel erfolgreich gemeldet!';
+    ['defReporter','defCause','defDesc','defLocation'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
     clearDefectPhoto();
-  } catch (err) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Fehler beim Melden: ' + err.message;
-  }
+  } catch (err) { st.style.color = 'var(--err)'; st.textContent = 'Fehler beim Melden: ' + err.message; }
 }
 
 async function handleAufmassPhoto(pIdx, lIdx, input) {
-  if (!input.files || input.files.length === 0) return;
-  const maxPhotos = 5;
+  if (!input.files || !input.files.length) return;
   const target = projects[pIdx].lv[lIdx].aufmass.photos;
-  const files = Array.from(input.files);
-
-  if (target.length + files.length > maxPhotos) {
-    alert(`Maximal ${maxPhotos} Fotos pro LV-Position möglich.`);
+  for (const file of Array.from(input.files).slice(0, 5 - target.length)) {
+    try { target.push(await compressImage(file)); } catch (e) { alert('Foto-Fehler: ' + e.message); }
   }
-
-  for (const file of files.slice(0, maxPhotos - target.length)) {
-    try {
-      const { blob, dataUrl } = await compressImage(file);
-      target.push({ blob, dataUrl });
-    } catch (e) {
-      alert('Foto konnte nicht verarbeitet werden: ' + e.message);
-    }
-  }
-  input.value = '';
-  renderProjects();
+  input.value = ''; renderProjects();
 }
+function removeAufmassPhoto(pIdx, lIdx, phIdx) { projects[pIdx].lv[lIdx].aufmass.photos.splice(phIdx, 1); renderProjects(); }
+function clearAufmassPhoto(pIdx, lIdx) { projects[pIdx].lv[lIdx].aufmass.photos = []; renderProjects(); }
 
-function removeAufmassPhoto(pIdx, lIdx, phIdx) {
-  projects[pIdx].lv[lIdx].aufmass.photos.splice(phIdx, 1);
-  renderProjects();
-}
-
-function clearAufmassPhoto(pIdx, lIdx) {
-  projects[pIdx].lv[lIdx].aufmass.photos = [];
-  renderProjects();
-}
-
+// === AUTH ===
 (async function initAuth() {
   try {
     const { data: { session } } = await sb.auth.getSession();
     if (session?.user) {
-      if (isSessionExpired()) {
-        await handleLogout(true);
-        return;
-      }
-      if (!localStorage.getItem(LOGIN_TIME_KEY)) {
-        localStorage.setItem(LOGIN_TIME_KEY, String(Date.now()));
-      }
+      if (isSessionExpired()) { await handleLogout(true); return; }
+      if (!localStorage.getItem(LOGIN_TIME_KEY)) localStorage.setItem(LOGIN_TIME_KEY, String(Date.now()));
       setLoggedInUser(session.user);
     }
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) { console.error(e); }
 })();
 
 async function handleLogin() {
-  const email = document.getElementById('loginEmail').value.trim();
-  const password = document.getElementById('loginPassword').value;
-  const errEl = document.getElementById('loginError');
-  errEl.textContent = '';
-
+  const email = document.getElementById('loginEmail').value.trim(), password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError'); errEl.textContent = '';
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) {
-    errEl.textContent = 'Anmeldung fehlgeschlagen: ' + error.message;
-    return;
-  }
+  if (error) { errEl.textContent = 'Anmeldung fehlgeschlagen: ' + error.message; return; }
   localStorage.setItem(LOGIN_TIME_KEY, String(Date.now()));
   await logUserLogin(data.user.email);
   setLoggedInUser(data.user);
 }
 
 async function handleLogout(autoExpired = false) {
-  if (sessionCheckTimer) {
-    clearInterval(sessionCheckTimer);
-    sessionCheckTimer = null;
-  }
+  if (sessionCheckTimer) { clearInterval(sessionCheckTimer); sessionCheckTimer = null; }
   localStorage.removeItem(LOGIN_TIME_KEY);
   await sb.auth.signOut();
-  currentUser = null;
-  isAdmin = false;
-  canSeeInquiry = false;
-  canSeeBl = false;
+  currentUser = null; isAdmin = false; canSeeInquiry = false; canSeeBl = false;
   document.getElementById('appArea').style.display = 'none';
   document.getElementById('loginCard').style.display = 'block';
-  const errEl = document.getElementById('loginError');
-  if (errEl) {
-    errEl.textContent = autoExpired ? 'Automatisch abgemeldet (max. 10 Stunden Sitzungsdauer erreicht). Bitte neu anmelden.' : '';
-  }
+  document.getElementById('loginError').textContent = autoExpired ? 'Automatisch abgemeldet (max. 10 Stunden). Bitte neu anmelden.' : '';
 }
 
 function setLoggedInUser(user) {
@@ -2332,23 +1748,10 @@ function setLoggedInUser(user) {
   document.getElementById('tabBtnBl').style.display = canSeeBl ? 'block' : 'none';
   document.getElementById('tabBtnFin').style.display = canSeeBl ? 'block' : 'none';
   document.getElementById('absSummaryCard').style.display = canSeeBl ? 'block' : 'none';
-  document.getElementById('absListTitle').textContent = canSeeBl
-    ? '📋 Alle Anträge & Meldungen'
-    : '📋 Urlaubsübersicht';
+  document.getElementById('absListTitle').textContent = canSeeBl ? '📋 Alle Anträge & Meldungen' : '📋 Urlaubsübersicht';
 
-  if (emailLower.includes('tobias')) {
-    document.getElementById('inqAssignee').value = 'Tobias Hanika';
-  } else if (emailLower.includes('paul')) {
-    document.getElementById('inqAssignee').value = 'Paul Frank';
-  } else {
-    document.getElementById('inqAssignee').value = 'Andre Schmidt';
-  }
-
-  startSessionWatcher();
-  switchTab('report');
-  loadProjects();
-  renderCrew();
-  checkVacationNotifications();
+  document.getElementById('inqAssignee').value = emailLower.includes('tobias') ? 'Tobias Hanika' : (emailLower.includes('paul') ? 'Paul Frank' : 'Andre Schmidt');
+  startSessionWatcher(); switchTab('report'); loadProjects(); renderCrew(); checkVacationNotifications();
 }
 
 async function loadProjects() {
@@ -2360,696 +1763,329 @@ async function loadProjects() {
       data.forEach(p => map.set(p.project_number, p));
       availableProjects = Array.from(map.values());
     }
-  } catch (e) {
-    console.error('Fehler beim Laden der Projekte:', e);
-  }
+  } catch (e) { console.error(e); }
   if (projects.length === 0) addProject();
-  renderProjects();
-  updateDefectDropdown();
+  renderProjects(); updateDefectDropdown();
 }
 
-function calcBreakMinutes(bruttoMin) {
-  if (bruttoMin > 540) return 45;
-  if (bruttoMin > 360) return 30;
-  return 0;
-}
-
+// === TAGESBERICHT / KOLONNE ===
+function calcBreakMinutes(bruttoMin) { return bruttoMin > 540 ? 45 : (bruttoMin > 360 ? 30 : 0); }
 function getMemberNetHours(m) {
   if (!m.startTime) return 0;
-  const end = m.endTime || new Date();
-  const bruttoMin = Math.max(0, (end - m.startTime) / 60000);
-  const netMin = Math.max(0, bruttoMin - calcBreakMinutes(bruttoMin));
-  return Number((netMin / 60).toFixed(2));
+  const end = m.endTime || new Date(), bruttoMin = Math.max(0, (end - m.startTime) / 60000);
+  return Number((Math.max(0, bruttoMin - calcBreakMinutes(bruttoMin)) / 60).toFixed(2));
 }
-
 function getMemberAllocatedHours(memberId) {
-  let sum = 0;
-  projects.forEach(p => {
-    p.lv.forEach(l => {
-      if (l.memberIds.includes(memberId)) sum += Number(l.hours || 0);
-    });
-  });
+  let sum = 0; projects.forEach(p => p.lv.forEach(l => { if (l.memberIds.includes(memberId)) sum += Number(l.hours || 0); }));
   return Number(sum.toFixed(2));
 }
-
 function addMember() {
-  const input = document.getElementById('newMaName');
-  const roleSel = document.getElementById('newMaRole');
-  const name = input.value.trim();
-  const role = roleSel.value || 'FA';
+  const input = document.getElementById('newMaName'), roleSel = document.getElementById('newMaRole'), name = input.value.trim();
   if (!name) return;
   if (!canSeeBl && crew.length >= 6) return alert('Maximal 6 Mitarbeiter pro Kolonne erlaubt.');
-  crew.push({
-    id: 'ma_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    name,
-    role,
-    startTime: null,
-    endTime: null
-  });
-  input.value = '';
-  renderCrew();
-  renderProjects();
+  crew.push({ id: 'ma_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name, role: roleSel.value || 'FA', startTime: null, endTime: null });
+  input.value = ''; renderCrew(); renderProjects();
 }
-
-function removeMember(id) {
-  crew = crew.filter(m => m.id !== id);
-  projects.forEach(p => p.lv.forEach(l => { l.memberIds = l.memberIds.filter(x => x !== id); }));
-  renderCrew();
-  renderProjects();
-}
-
-function startMember(id) {
-  const m = crew.find(x => x.id === id);
-  if (m && !m.startTime) {
-    m.startTime = new Date();
-    m.endTime = null;
-    syncLiveCheckin(m);
-  }
-  renderCrew();
-}
-
-function stopMember(id) {
-  const m = crew.find(x => x.id === id);
-  if (m && m.startTime && !m.endTime) {
-    m.endTime = new Date();
-    syncLiveCheckin(m);
-  }
-  renderCrew();
-}
-
+function removeMember(id) { crew = crew.filter(m => m.id !== id); projects.forEach(p => p.lv.forEach(l => { l.memberIds = l.memberIds.filter(x => x !== id); })); renderCrew(); renderProjects(); }
+function startMember(id) { const m = crew.find(x => x.id === id); if (m && !m.startTime) { m.startTime = new Date(); m.endTime = null; syncLiveCheckin(m); } renderCrew(); }
+function stopMember(id) { const m = crew.find(x => x.id === id); if (m && m.startTime && !m.endTime) { m.endTime = new Date(); syncLiveCheckin(m); } renderCrew(); }
 function setManualTime(id, type, timeStr) {
-  if (!timeStr) return;
-  const m = crew.find(x => x.id === id);
-  if (!m) return;
-  const workDate = document.getElementById('workDate').value || new Date().toISOString().slice(0, 10);
-  const dt = new Date(`${workDate}T${timeStr}:00`);
-  if (type === 'start') m.startTime = dt;
-  if (type === 'end') m.endTime = dt;
-  if (m.startTime) syncLiveCheckin(m);
-  renderCrew();
+  if (!timeStr) return; const m = crew.find(x => x.id === id); if (!m) return;
+  const workDate = document.getElementById('workDate').value || todayIso, dt = new Date(`${workDate}T${timeStr}:00`);
+  if (type === 'start') m.startTime = dt; if (type === 'end') m.endTime = dt;
+  if (m.startTime) syncLiveCheckin(m); renderCrew();
 }
-
-function formatHHMM(d) {
-  if (!d) return '';
-  return d.toTimeString().slice(0, 5);
-}
-
-function startAll() {
-  crew.forEach(m => {
-    if (!m.startTime) {
-      m.startTime = new Date();
-      m.endTime = null;
-      syncLiveCheckin(m);
-    }
-  });
-  renderCrew();
-}
-
-function stopAll() {
-  crew.forEach(m => {
-    if (m.startTime && !m.endTime) {
-      m.endTime = new Date();
-      syncLiveCheckin(m);
-    }
-  });
-  renderCrew();
-}
+function formatHHMM(d) { return d ? d.toTimeString().slice(0, 5) : ''; }
+function startAll() { crew.forEach(m => { if (!m.startTime) { m.startTime = new Date(); m.endTime = null; syncLiveCheckin(m); } }); renderCrew(); }
+function stopAll() { crew.forEach(m => { if (m.startTime && !m.endTime) { m.endTime = new Date(); syncLiveCheckin(m); } }); renderCrew(); }
 
 function renderCrew() {
   const el = document.getElementById('crewList');
-  if (crew.length === 0) {
-    el.innerHTML = '<div style="color:#888;font-size:0.88rem;">Noch keine Mitarbeiter in der Kolonne.</div>';
-    return;
-  }
+  if (!crew.length) { el.innerHTML = '<div style="color:#888;font-size:0.88rem;">Noch keine Mitarbeiter in der Kolonne.</div>'; return; }
   el.innerHTML = crew.map(m => {
-    const net = getMemberNetHours(m);
-    const alloc = getMemberAllocatedHours(m.id);
-    const isOver = m.startTime && alloc > net + 0.001;
-    const statusBadge = !m.startTime ? '<span class="badge">Nicht gestartet</span>'
-      : (!m.endTime ? '<span class="badge badge-run">Läuft</span>' : '<span class="badge badge-ok">Beendet</span>');
-    const roleBadge = `<span class="badge badge-role-${m.role}">${m.role}</span>`;
-    return `
-      <div class="crew-item ${isOver ? 'over' : (m.startTime && !m.endTime ? 'running' : (m.endTime ? 'stopped' : ''))}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span><strong>${m.name}</strong> ${roleBadge}</span> ${statusBadge}
-        </div>
-        <div style="font-size:0.82rem;margin:6px 0;color:#ccc;">
-          Start: ${m.startTime ? m.startTime.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '–'} |
-          Ende: ${m.endTime ? m.endTime.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '–'}<br/>
-          Verplant: <strong style="color:${isOver ? 'var(--err)' : '#fff'}">${alloc.toFixed(2)} Std.</strong> / Netto: <strong style="color:#fff">${net.toFixed(2)} Std.</strong>
-          ${isOver ? '<span class="badge badge-err">Überschritten!</span>' : ''}
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${!m.startTime ? `<button class="btn-ok" style="padding:5px 10px;font-size:0.8rem;" onclick="startMember('${m.id}')">Start</button>` : ''}
-          ${m.startTime && !m.endTime ? `<button class="btn-err" style="padding:5px 10px;font-size:0.8rem;" onclick="stopMember('${m.id}')">Stopp</button>` : ''}
-          <button class="btn-light" style="padding:5px 10px;font-size:0.8rem;" onclick="removeMember('${m.id}')">Entfernen</button>
-        </div>
-        ${canSeeBl ? `
-          <div class="manual-box">
-            <span>Admin/BL:</span>
-            <input type="time" value="${formatHHMM(m.startTime)}" onchange="setManualTime('${m.id}','start',this.value)" />
-            –
-            <input type="time" value="${formatHHMM(m.endTime)}" onchange="setManualTime('${m.id}','end',this.value)" />
-          </div>` : ''}
-      </div>`;
+    const net = getMemberNetHours(m), alloc = getMemberAllocatedHours(m.id), isOver = m.startTime && alloc > net + 0.001;
+    const statusBadge = !m.startTime ? '<span class="badge">Nicht gestartet</span>' : (!m.endTime ? '<span class="badge badge-run">Läuft</span>' : '<span class="badge badge-ok">Beendet</span>');
+    return `<div class="crew-item ${isOver ? 'over' : (m.startTime && !m.endTime ? 'running' : (m.endTime ? 'stopped' : ''))}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><span><strong>${m.name}</strong> <span class="badge badge-role-${m.role}">${m.role}</span></span> ${statusBadge}</div>
+      <div style="font-size:0.82rem;margin:6px 0;color:#ccc;">Start: ${m.startTime ? m.startTime.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '–'} | Ende: ${m.endTime ? m.endTime.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '–'}<br/>
+      Verplant: <strong style="color:${isOver ? 'var(--err)' : '#fff'}">${alloc.toFixed(2)} Std.</strong> / Netto: <strong style="color:#fff">${net.toFixed(2)} Std.</strong> ${isOver ? '<span class="badge badge-err">Überschritten!</span>' : ''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${!m.startTime ? `<button class="btn-ok" style="padding:5px 10px;font-size:0.8rem;" onclick="startMember('${m.id}')">Start</button>` : ''}${m.startTime && !m.endTime ? `<button class="btn-err" style="padding:5px 10px;font-size:0.8rem;" onclick="stopMember('${m.id}')">Stopp</button>` : ''}<button class="btn-light" style="padding:5px 10px;font-size:0.8rem;" onclick="removeMember('${m.id}')">Entfernen</button></div>
+      ${canSeeBl ? `<div class="manual-box"><span>Admin/BL:</span><input type="time" value="${formatHHMM(m.startTime)}" onchange="setManualTime('${m.id}','start',this.value)"/>–<input type="time" value="${formatHHMM(m.endTime)}" onchange="setManualTime('${m.id}','end',this.value)"/></div>` : ''}
+    </div>`;
   }).join('');
 }
 
 function createEmptyLvItem() {
-  return {
-    type: 'LV',
-    pos: '',
-    text: '',
-    hours: 0,
-    memberIds: crew.map(c => c.id),
-    aufmass: {
-      lv_target_qty: '',
-      lv_target_hours: '',
-      daily_qty: '',
-      unit: 'm',
-      location: '',
-      photos: []
-    },
-    regie: {
-      client_name: '',
-      travel_hours: 0,
-      travel_km: 0,
-      extra_tools: '',
-      machine_hours: [],
-      materials: []
-    }
-  };
+  return { type: 'LV', pos: '', text: '', hours: 0, memberIds: crew.map(c => c.id),
+    aufmass: { lv_target_qty: '', lv_target_hours: '', daily_qty: '', unit: 'm', location: '', photos: [] },
+    regie: { client_name: '', travel_hours: 0, travel_km: 0, extra_tools: '', machine_hours: [], materials: [] } };
 }
-
-function addProject() {
-  if (projects.length >= 3) return alert('Maximal 3 Projekte pro Tag erlaubt.');
-  projects.push({
-    uid: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-    project_number: availableProjects[0]?.project_number || '0000-HOF',
-    site_manager: '',
-    notes: '',
-    machines: [],
-    lv: [createEmptyLvItem()]
-  });
-  renderProjects();
-}
-
-function removeProject(uid) {
-  projects = projects.filter(p => p.uid !== uid);
-  renderProjects();
-  renderCrew();
-}
-
-function addLv(uid) {
-  const p = projects.find(x => x.uid === uid);
-  if (!p || p.lv.length >= 4) return alert('Maximal 4 Positionen pro Projekt.');
-  p.lv.push(createEmptyLvItem());
-  renderProjects();
-}
-
-function setLvType(pIdx, lIdx, type) {
-  projects[pIdx].lv[lIdx].type = type;
-  renderProjects();
-}
-
-function addRegieMachine(pIdx, lIdx) {
-  projects[pIdx].lv[lIdx].regie.machine_hours.push({ name: MACHINES[0], hours: 0 });
-  renderProjects();
-}
-
-function removeRegieMachine(pIdx, lIdx, mIdx) {
-  projects[pIdx].lv[lIdx].regie.machine_hours.splice(mIdx, 1);
-  renderProjects();
-}
-
-function addRegieMaterial(pIdx, lIdx) {
-  projects[pIdx].lv[lIdx].regie.materials.push({ name: '', qty: 0, unit: 'Stk' });
-  renderProjects();
-}
-
-function removeRegieMaterial(pIdx, lIdx, matIdx) {
-  projects[pIdx].lv[lIdx].regie.materials.splice(matIdx, 1);
-  renderProjects();
-}
-
+function addProject() { if (projects.length >= 3) return alert('Maximal 3 Projekte pro Tag erlaubt.'); projects.push({ uid: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), project_number: availableProjects[0]?.project_number || '0000-HOF', site_manager: '', notes: '', machines: [], lv: [createEmptyLvItem()] }); renderProjects(); }
+function removeProject(uid) { projects = projects.filter(p => p.uid !== uid); renderProjects(); renderCrew(); }
+function addLv(uid) { const p = projects.find(x => x.uid === uid); if (!p || p.lv.length >= 4) return alert('Maximal 4 Positionen pro Projekt.'); p.lv.push(createEmptyLvItem()); renderProjects(); }
+function setLvType(pIdx, lIdx, type) { projects[pIdx].lv[lIdx].type = type; renderProjects(); }
+function addRegieMachine(pIdx, lIdx) { projects[pIdx].lv[lIdx].regie.machine_hours.push({ name: MACHINES[0], hours: 0 }); renderProjects(); }
+function removeRegieMachine(pIdx, lIdx, mIdx) { projects[pIdx].lv[lIdx].regie.machine_hours.splice(mIdx, 1); renderProjects(); }
+function addRegieMaterial(pIdx, lIdx) { projects[pIdx].lv[lIdx].regie.materials.push({ name: '', qty: 0, unit: 'Stk' }); renderProjects(); }
+function removeRegieMaterial(pIdx, lIdx, matIdx) { projects[pIdx].lv[lIdx].regie.materials.splice(matIdx, 1); renderProjects(); }
 function toggleMemberInLv(pIdx, lIdx, memberId, checked) {
   const arr = projects[pIdx].lv[lIdx].memberIds;
   if (checked && !arr.includes(memberId)) arr.push(memberId);
   if (!checked) projects[pIdx].lv[lIdx].memberIds = arr.filter(id => id !== memberId);
   renderCrew();
 }
-
-function toggleMachine(pIdx, machine) {
-  const arr = projects[pIdx].machines;
-  const idx = arr.indexOf(machine);
-  if (idx >= 0) arr.splice(idx, 1);
-  else arr.push(machine);
-  renderProjects();
-}
+function toggleMachine(pIdx, machine) { const arr = projects[pIdx].machines, i = arr.indexOf(machine); if (i >= 0) arr.splice(i, 1); else arr.push(machine); renderProjects(); }
 
 function renderProjects() {
   const container = document.getElementById('projectsContainer');
   if (!container) return;
-
   container.innerHTML = projects.map((p, pIdx) => `
     <div class="card" style="background:#181818; border-color:#333;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="color:var(--primary);">Projekt ${pIdx + 1}</strong>
-        ${projects.length > 1 ? `<button type="button" class="btn-light" style="padding:4px 8px;font-size:0.78rem;" onclick="removeProject('${p.uid}')">Entfernen</button>` : ''}
-      </div>
-
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"><strong style="color:var(--primary);">Projekt ${pIdx + 1}</strong>${projects.length > 1 ? `<button type="button" class="btn-light" style="padding:4px 8px;font-size:0.78rem;" onclick="removeProject('${p.uid}')">Entfernen</button>` : ''}</div>
       <div class="row">
-        <div class="field" style="flex:2; min-width:180px;">
-          <label>Baustelle / Projekt</label>
-          <select onchange="projects[${pIdx}].project_number = this.value">
-            ${availableProjects.map(ap => `<option value="${ap.project_number}" ${ap.project_number === p.project_number ? 'selected' : ''}>${ap.project_number} – ${ap.name}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field" style="flex:1; min-width:130px;">
-          <label>Bauleiter / Ansprechpartner</label>
-          <input type="text" value="${p.site_manager || ''}" placeholder="optional" onchange="projects[${pIdx}].site_manager = this.value" />
-        </div>
+        <div class="field" style="flex:2; min-width:180px;"><label>Baustelle / Projekt</label><select onchange="projects[${pIdx}].project_number = this.value">${availableProjects.map(ap => `<option value="${ap.project_number}" ${ap.project_number === p.project_number ? 'selected' : ''}>${ap.project_number} – ${ap.name}</option>`).join('')}</select></div>
+        <div class="field" style="flex:1; min-width:130px;"><label>Bauleiter / Ansprechpartner</label><input type="text" value="${p.site_manager || ''}" placeholder="optional" onchange="projects[${pIdx}].site_manager = this.value" /></div>
       </div>
-
-      <div class="field" style="margin-bottom:10px;">
-        <label>Tagesnotiz / Behinderung</label>
-        <input type="text" value="${p.notes || ''}" placeholder="z. B. Material geliefert, Wartezeit..." onchange="projects[${pIdx}].notes = this.value" />
-      </div>
-
+      <div class="field" style="margin-bottom:10px;"><label>Tagesnotiz / Behinderung</label><input type="text" value="${p.notes || ''}" placeholder="z. B. Material geliefert, Wartezeit..." onchange="projects[${pIdx}].notes = this.value" /></div>
       <label>Eingesetzte Maschinen / Fahrzeuge (Projekt)</label>
-      <div class="machines" style="margin-bottom:12px;">
-        ${MACHINES.map(m => `<button type="button" class="machine-chip ${p.machines.includes(m) ? 'active' : ''}" onclick="toggleMachine(${pIdx}, '${m}')">${m}</button>`).join('')}
-      </div>
-
-      ${p.lv.map((l, lIdx) => `
-        <div class="lv-row ${l.type === 'REGIE' ? 'is-regie' : 'is-lv'}">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div class="type-toggle">
-              <button type="button" class="${l.type === 'LV' ? 'active-lv' : ''}" onclick="setLvType(${pIdx}, ${lIdx}, 'LV')">LV-Position</button>
-              <button type="button" class="${l.type === 'REGIE' ? 'active-regie' : ''}" onclick="setLvType(${pIdx}, ${lIdx}, 'REGIE')">REGIE / Stunden</button>
-            </div>
-            ${p.lv.length > 1 ? `<button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="projects[${pIdx}].lv.splice(${lIdx},1);renderProjects();renderCrew();">Pos. löschen</button>` : ''}
-          </div>
-
-          <div class="row">
-            <div class="field" style="max-width:110px;">
-              <label>Pos.-Nr.</label>
-              <input type="text" value="${l.pos || ''}" placeholder="z. B. 1.2" onchange="projects[${pIdx}].lv[${lIdx}].pos = this.value" />
-            </div>
-            <div class="field" style="flex:2; min-width:160px;">
-              <label>Kurzbeschreibung / Tätigkeit *</label>
-              <input type="text" value="${l.text || ''}" placeholder="Was wurde gemacht?" onchange="projects[${pIdx}].lv[${lIdx}].text = this.value" />
-            </div>
-            <div class="field" style="max-width:110px;">
-              <label>Std. je MA *</label>
-              <input type="number" step="0.25" min="0" value="${l.hours}" onchange="projects[${pIdx}].lv[${lIdx}].hours = Number(this.value || 0); renderCrew();" />
-            </div>
-          </div>
-
-          <div style="margin-bottom:8px;">
-            <label>Beteiligte Mitarbeiter</label>
-            <div class="ma-checks">
-              ${crew.length === 0 ? '<span style="color:#888;font-size:0.8rem;">Erst Kolonne anlegen</span>' : crew.map(m => `
-                <label class="ma-check">
-                  <input type="checkbox" ${l.memberIds.includes(m.id) ? 'checked' : ''} onchange="toggleMemberInLv(${pIdx}, ${lIdx}, '${m.id}', this.checked)" />
-                  ${m.name} (${m.role})
-                </label>
-              `).join('')}
-            </div>
-          </div>
-
-          ${l.type === 'LV' ? `
-            <div class="aufmass-box">
-              <div class="aufmass-box-title">📐 LV-Tagesaufmaß &amp; Soll-Werte</div>
-              <div class="row">
-                <div class="field">
-                  <label>LV-Sollmenge (1× nötig)</label>
-                  <input type="number" step="0.01" value="${l.aufmass.lv_target_qty}" placeholder="z. B. 100" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.lv_target_qty = this.value" />
-                </div>
-                <div class="field">
-                  <label>LV-Soll-Stunden (1× nötig)</label>
-                  <input type="number" step="0.5" value="${l.aufmass.lv_target_hours}" placeholder="z. B. 40" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.lv_target_hours = this.value" />
-                </div>
-              </div>
-              <div class="row">
-                <div class="field">
-                  <label>Tagesmenge (Ist) *</label>
-                  <input type="number" step="0.01" value="${l.aufmass.daily_qty}" placeholder="z. B. 25" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.daily_qty = this.value" />
-                </div>
-                <div class="field" style="max-width:100px;">
-                  <label>Einheit</label>
-                  <select onchange="projects[${pIdx}].lv[${lIdx}].aufmass.unit = this.value">
-                    ${UNITS.map(u => `<option value="${u}" ${u === l.aufmass.unit ? 'selected' : ''}>${u}</option>`).join('')}
-                  </select>
-                </div>
-              </div>
-              <div class="field" style="margin-bottom:6px;">
-                <label>Ort / Bauteil *</label>
-                <input type="text" value="${l.aufmass.location || ''}" placeholder="z. B. Achse A–C, Ostseite" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.location = this.value" />
-              </div>
-              <div>
-                <div class="photo-row">
-                  <label class="photo-btn">
-                    📷 Aufmaß-Foto(s) aus Galerie / Kamera (bis 5)
-                    <input type="file" accept="image/*" multiple onchange="handleAufmassPhoto(${pIdx}, ${lIdx}, this)" />
-                  </label>
-                  ${l.aufmass.photos.length > 0 ? `
-                    <button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="clearAufmassPhoto(${pIdx}, ${lIdx})">Alle entfernen</button>
-                  ` : ''}
-                </div>
-                ${l.aufmass.photos.length > 0 ? `
-                  <div class="photo-row">
-                    ${l.aufmass.photos.map((ph, phIdx) => `
-                      <div style="position:relative; display:inline-block;">
-                        <img src="${ph.dataUrl}" class="photo-preview" />
-                        <button type="button" onclick="removeAufmassPhoto(${pIdx}, ${lIdx}, ${phIdx})" style="position:absolute; top:-6px; right:-6px; background:#e74c3c; color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; line-height:20px;">✕</button>
-                      </div>
-                    `).join('')}
-                  </div>
-                ` : ''}
-              </div>
-            </div>
-          ` : `
-            <div class="regie-box">
-              <div class="regie-box-title">📝 Regie-Details (Entwurf für Büroprüfung)</div>
-              <div class="row">
-                <div class="field" style="flex:2; min-width:160px;">
-                  <label>Auftraggeber / Veranlasser *</label>
-                  <input type="text" value="${l.regie.client_name || ''}" placeholder="Name Bauherr / Bauleiter" onchange="projects[${pIdx}].lv[${lIdx}].regie.client_name = this.value" />
-                </div>
-                <div class="field" style="max-width:110px;">
-                  <label>Anfahrt (Std.)</label>
-                  <input type="number" step="0.25" value="${l.regie.travel_hours}" onchange="projects[${pIdx}].lv[${lIdx}].regie.travel_hours = Number(this.value || 0)" />
-                </div>
-                <div class="field" style="max-width:110px;">
-                  <label>Anfahrt (km)</label>
-                  <input type="number" step="1" value="${l.regie.travel_km}" onchange="projects[${pIdx}].lv[${lIdx}].regie.travel_km = Number(this.value || 0)" />
-                </div>
-              </div>
-              <div class="field" style="margin-bottom:8px;">
-                <label>Sonderwerkzeug / Geräte</label>
-                <input type="text" value="${l.regie.extra_tools || ''}" placeholder="z. B. Kernbohrgerät, Trennschleifer" onchange="projects[${pIdx}].lv[${lIdx}].regie.extra_tools = this.value" />
-              </div>
-
-              <label>Maschinenstunden</label>
-              <div class="sub-list">
-                ${l.regie.machine_hours.map((mh, mIdx) => `
-                  <div class="sub-row">
-                    <select style="flex:2; min-width:140px;" onchange="projects[${pIdx}].lv[${lIdx}].regie.machine_hours[${mIdx}].name = this.value">
-                      ${MACHINES.map(m => `<option value="${m}" ${m === mh.name ? 'selected' : ''}>${m}</option>`).join('')}
-                    </select>
-                    <input type="number" step="0.25" style="width:90px;" value="${mh.hours}" placeholder="Std." onchange="projects[${pIdx}].lv[${lIdx}].regie.machine_hours[${mIdx}].hours = Number(this.value || 0)" />
-                    <button type="button" class="btn-light" style="padding:5px 8px;" onclick="removeRegieMachine(${pIdx}, ${lIdx}, ${mIdx})">✕</button>
-                  </div>
-                `).join('')}
-              </div>
-              <button type="button" class="btn-light" style="padding:5px 10px;font-size:0.78rem;margin-bottom:10px;" onclick="addRegieMachine(${pIdx}, ${lIdx})">+ Maschine</button>
-
-              <br/>
-              <label>Materialverbrauch</label>
-              <div class="sub-list">
-                ${l.regie.materials.map((mat, matIdx) => `
-                  <div class="sub-row">
-                    <input type="text" style="flex:2; min-width:120px;" value="${mat.name || ''}" placeholder="Material" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].name = this.value" />
-                    <input type="number" step="0.01" style="width:80px;" value="${mat.qty}" placeholder="Menge" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].qty = Number(this.value || 0)" />
-                    <select style="width:80px;" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].unit = this.value">
-                      ${UNITS.map(u => `<option value="${u}" ${u === mat.unit ? 'selected' : ''}>${u}</option>`).join('')}
-                    </select>
-                    <button type="button" class="btn-light" style="padding:5px 8px;" onclick="removeRegieMaterial(${pIdx}, ${lIdx}, ${matIdx})">✕</button>
-                  </div>
-                `).join('')}
-              </div>
-              <button type="button" class="btn-light" style="padding:5px 10px;font-size:0.78rem;" onclick="addRegieMaterial(${pIdx}, ${lIdx})">+ Material</button>
-            </div>
-          `}
+      <div class="machines" style="margin-bottom:12px;">${MACHINES.map(m => `<button type="button" class="machine-chip ${p.machines.includes(m) ? 'active' : ''}" onclick="toggleMachine(${pIdx}, '${m}')">${m}</button>`).join('')}</div>
+      ${p.lv.map((l, lIdx) => `<div class="lv-row ${l.type === 'REGIE' ? 'is-regie' : 'is-lv'}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div class="type-toggle"><button type="button" class="${l.type === 'LV' ? 'active-lv' : ''}" onclick="setLvType(${pIdx}, ${lIdx}, 'LV')">LV-Position</button><button type="button" class="${l.type === 'REGIE' ? 'active-regie' : ''}" onclick="setLvType(${pIdx}, ${lIdx}, 'REGIE')">REGIE / Stunden</button></div>
+          ${p.lv.length > 1 ? `<button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="projects[${pIdx}].lv.splice(${lIdx},1);renderProjects();renderCrew();">Pos. löschen</button>` : ''}
         </div>
-      `).join('')}
-
+        <div class="row">
+          <div class="field" style="max-width:110px;"><label>Pos.-Nr.</label><input type="text" value="${l.pos || ''}" placeholder="z. B. 1.2" onchange="projects[${pIdx}].lv[${lIdx}].pos = this.value" /></div>
+          <div class="field" style="flex:2; min-width:160px;"><label>Kurzbeschreibung / Tätigkeit *</label><input type="text" value="${l.text || ''}" placeholder="Was wurde gemacht?" onchange="projects[${pIdx}].lv[${lIdx}].text = this.value" /></div>
+          <div class="field" style="max-width:110px;"><label>Std. je MA *</label><input type="number" step="0.25" min="0" value="${l.hours}" onchange="projects[${pIdx}].lv[${lIdx}].hours = Number(this.value || 0); renderCrew();" /></div>
+        </div>
+        <div style="margin-bottom:8px;"><label>Beteiligte Mitarbeiter</label><div class="ma-checks">${crew.length === 0 ? '<span style="color:#888;font-size:0.8rem;">Erst Kolonne anlegen</span>' : crew.map(m => `<label class="ma-check"><input type="checkbox" ${l.memberIds.includes(m.id) ? 'checked' : ''} onchange="toggleMemberInLv(${pIdx}, ${lIdx}, '${m.id}', this.checked)" /> ${m.name} (${m.role})</label>`).join('')}</div></div>
+        ${l.type === 'LV' ? `<div class="aufmass-box"><div class="aufmass-box-title">📐 LV-Tagesaufmaß &amp; Soll-Werte</div>
+          <div class="row"><div class="field"><label>LV-Sollmenge (1× nötig)</label><input type="number" step="0.01" value="${l.aufmass.lv_target_qty}" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.lv_target_qty = this.value"/></div>
+          <div class="field"><label>LV-Soll-Stunden (1× nötig)</label><input type="number" step="0.5" value="${l.aufmass.lv_target_hours}" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.lv_target_hours = this.value"/></div></div>
+          <div class="row"><div class="field"><label>Tagesmenge (Ist) *</label><input type="number" step="0.01" value="${l.aufmass.daily_qty}" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.daily_qty = this.value"/></div>
+          <div class="field" style="max-width:100px;"><label>Einheit</label><select onchange="projects[${pIdx}].lv[${lIdx}].aufmass.unit = this.value">${UNITS.map(u => `<option value="${u}" ${u === l.aufmass.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
+          <div class="field" style="margin-bottom:6px;"><label>Ort / Bauteil *</label><input type="text" value="${l.aufmass.location || ''}" onchange="projects[${pIdx}].lv[${lIdx}].aufmass.location = this.value"/></div>
+          <div class="photo-row"><label class="photo-btn">📷 Aufmaß-Foto(s) (bis 5)<input type="file" accept="image/*" multiple onchange="handleAufmassPhoto(${pIdx}, ${lIdx}, this)"/></label>${l.aufmass.photos.length ? `<button type="button" class="btn-light" style="padding:4px 8px;font-size:0.75rem;" onclick="clearAufmassPhoto(${pIdx}, ${lIdx})">Alle entfernen</button>` : ''}</div>
+          ${l.aufmass.photos.length ? `<div class="photo-row">${l.aufmass.photos.map((ph, i) => `<div style="position:relative;display:inline-block;"><img src="${ph.dataUrl}" class="photo-preview"/><button type="button" onclick="removeAufmassPhoto(${pIdx},${lIdx},${i})" style="position:absolute;top:-6px;right:-6px;background:#e74c3c;color:#fff;border-radius:50%;width:20px;height:20px;padding:0;font-size:0.72rem;line-height:20px;">✕</button></div>`).join('')}</div>` : ''}
+        </div>` : `<div class="regie-box"><div class="regie-box-title">📝 Regie-Details</div>
+          <div class="row"><div class="field" style="flex:2;min-width:160px;"><label>Auftraggeber / Veranlasser *</label><input type="text" value="${l.regie.client_name || ''}" onchange="projects[${pIdx}].lv[${lIdx}].regie.client_name = this.value"/></div>
+          <div class="field" style="max-width:110px;"><label>Anfahrt (Std.)</label><input type="number" step="0.25" value="${l.regie.travel_hours}" onchange="projects[${pIdx}].lv[${lIdx}].regie.travel_hours = Number(this.value || 0)"/></div>
+          <div class="field" style="max-width:110px;"><label>Anfahrt (km)</label><input type="number" step="1" value="${l.regie.travel_km}" onchange="projects[${pIdx}].lv[${lIdx}].regie.travel_km = Number(this.value || 0)"/></div></div>
+          <div class="field" style="margin-bottom:8px;"><label>Sonderwerkzeug / Geräte</label><input type="text" value="${l.regie.extra_tools || ''}" onchange="projects[${pIdx}].lv[${lIdx}].regie.extra_tools = this.value"/></div>
+          <label>Maschinenstunden</label><div class="sub-list">${l.regie.machine_hours.map((mh, mIdx) => `<div class="sub-row"><select style="flex:2;min-width:140px;" onchange="projects[${pIdx}].lv[${lIdx}].regie.machine_hours[${mIdx}].name = this.value">${MACHINES.map(m => `<option value="${m}" ${m === mh.name ? 'selected' : ''}>${m}</option>`).join('')}</select><input type="number" step="0.25" style="width:90px;" value="${mh.hours}" onchange="projects[${pIdx}].lv[${lIdx}].regie.machine_hours[${mIdx}].hours = Number(this.value || 0)"/><button type="button" class="btn-light" style="padding:5px 8px;" onclick="removeRegieMachine(${pIdx},${lIdx},${mIdx})">✕</button></div>`).join('')}</div>
+          <button type="button" class="btn-light" style="padding:5px 10px;font-size:0.78rem;margin-bottom:10px;" onclick="addRegieMachine(${pIdx},${lIdx})">+ Maschine</button><br/>
+          <label>Materialverbrauch</label><div class="sub-list">${l.regie.materials.map((mat, matIdx) => `<div class="sub-row"><input type="text" style="flex:2;min-width:120px;" value="${mat.name || ''}" placeholder="Material" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].name = this.value"/><input type="number" step="0.01" style="width:80px;" value="${mat.qty}" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].qty = Number(this.value || 0)"/><select style="width:80px;" onchange="projects[${pIdx}].lv[${lIdx}].regie.materials[${matIdx}].unit = this.value">${UNITS.map(u => `<option value="${u}" ${u === mat.unit ? 'selected' : ''}>${u}</option>`).join('')}</select><button type="button" class="btn-light" style="padding:5px 8px;" onclick="removeRegieMaterial(${pIdx},${lIdx},${matIdx})">✕</button></div>`).join('')}</div>
+          <button type="button" class="btn-light" style="padding:5px 10px;font-size:0.78rem;" onclick="addRegieMaterial(${pIdx},${lIdx})">+ Material</button>
+        </div>`}
+      </div>`).join('')}
       <button type="button" class="btn-light" style="width:100%; font-size:0.84rem;" onclick="addLv('${p.uid}')">+ Position hinzufügen (max. 4)</button>
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 
 async function saveAll() {
   const st = document.getElementById('status');
-  const work_date = document.getElementById('workDate').value;
-  const weather = document.getElementById('globalWeather').value;
-  const temp_c = Number(document.getElementById('globalTemp').value || 0);
-
-  if (crew.length === 0) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Bitte mindestens einen Mitarbeiter zur Kolonne hinzufügen.';
-    return;
-  }
-
+  const work_date = document.getElementById('workDate').value, weather = document.getElementById('globalWeather').value, temp_c = Number(document.getElementById('globalTemp').value || 0);
+  if (!crew.length) { st.style.color = 'var(--err)'; st.textContent = 'Bitte mindestens einen Mitarbeiter zur Kolonne hinzufügen.'; return; }
   for (const m of crew) {
-    if (!m.startTime) {
-      st.style.color = 'var(--err)';
-      st.textContent = `Bitte ${m.name} einstempeln.`;
-      return;
-    }
-    const net = getMemberNetHours(m);
-    const alloc = getMemberAllocatedHours(m.id);
-    if (alloc > net + 0.001) {
-      st.style.color = 'var(--err)';
-      st.textContent = `Achtung: ${m.name} hat mehr Stunden verplant (${alloc}) als Netto gestempelt (${net}).`;
-      return;
-    }
+    if (!m.startTime) { st.style.color = 'var(--err)'; st.textContent = `Bitte ${m.name} einstempeln.`; return; }
+    const net = getMemberNetHours(m), alloc = getMemberAllocatedHours(m.id);
+    if (alloc > net + 0.001) { st.style.color = 'var(--err)'; st.textContent = `Achtung: ${m.name} hat mehr Stunden verplant (${alloc}) als Netto gestempelt (${net}).`; return; }
   }
-
-  st.style.color = '#fff';
-  st.textContent = 'Speichere Tagesbericht in Supabase...';
-
+  st.style.color = '#fff'; st.textContent = 'Speichere Tagesbericht in Supabase...';
   try {
     for (const m of crew) {
-      const end = m.endTime || new Date();
-      const bruttoMin = Math.max(0, (end - m.startTime) / 60000);
-      const breakMin = calcBreakMinutes(bruttoMin);
-      const netHours = getMemberNetHours(m);
-      const { error } = await sb.from('work_shifts').insert({
-        work_date,
-        employee_name: m.name,
-        role: m.role,
-        start_time: m.startTime.toISOString(),
-        end_time: end.toISOString(),
-        break_minutes: breakMin,
-        net_hours: netHours,
-        created_by: currentUser?.email || ''
-      });
+      const end = m.endTime || new Date(), bruttoMin = Math.max(0, (end - m.startTime) / 60000);
+      const { error } = await sb.from('work_shifts').insert({ work_date, employee_name: m.name, role: m.role, start_time: m.startTime.toISOString(), end_time: end.toISOString(), break_minutes: calcBreakMinutes(bruttoMin), net_hours: getMemberNetHours(m), created_by: currentUser?.email || '' });
       if (error) throw error;
     }
-
     for (const p of projects) {
       for (const l of p.lv) {
-        if (!l.text || l.hours <= 0 || l.memberIds.length === 0) continue;
-
-        const memberNames = l.memberIds
-          .map(id => crew.find(c => c.id === id)?.name)
-          .filter(Boolean);
-
+        if (!l.text || l.hours <= 0 || !l.memberIds.length) continue;
+        const memberNames = l.memberIds.map(id => crew.find(c => c.id === id)?.name).filter(Boolean);
         const { data: allocRow, error: allocErr } = await sb.from('daily_allocations').insert({
-          work_date,
-          project_number: p.project_number,
-          pos_number: l.pos || null,
-          description: l.text,
-          work_type: l.type,
-          hours_per_worker: Number(l.hours),
-          workers: memberNames.join(', '),
-          worker_count: memberNames.length,
-          total_hours: Number((l.hours * memberNames.length).toFixed(2)),
-          machines: p.machines.join(', '),
-          weather,
-          temp_c,
-          site_manager: p.site_manager || null,
-          notes: p.notes || null,
-          created_by: currentUser?.email || ''
+          work_date, project_number: p.project_number, pos_number: l.pos || null, description: l.text, work_type: l.type,
+          hours_per_worker: Number(l.hours), workers: memberNames.join(', '), worker_count: memberNames.length,
+          total_hours: Number((l.hours * memberNames.length).toFixed(2)), machines: p.machines.join(', '),
+          weather, temp_c, site_manager: p.site_manager || null, notes: p.notes || null, created_by: currentUser?.email || ''
         }).select('id').single();
         if (allocErr) throw allocErr;
-
         if (l.type === 'LV') {
-          const uploadedAufmassUrls = [];
-          for (const ph of l.aufmass.photos) {
-            const url = await uploadPhotoToSupabase(ph.blob, 'aufmass');
-            uploadedAufmassUrls.push(url);
-          }
-          const photo_url = uploadedAufmassUrls.length > 0 ? uploadedAufmassUrls.join('\n') : null;
-
-          const { error: mErr } = await sb.from('daily_measurements').insert({
-            allocation_id: allocRow.id,
-            work_date,
-            project_number: p.project_number,
-            pos_number: l.pos || null,
-            lv_target_qty: l.aufmass.lv_target_qty ? Number(l.aufmass.lv_target_qty) : null,
-            lv_target_hours: l.aufmass.lv_target_hours ? Number(l.aufmass.lv_target_hours) : null,
-            daily_qty: Number(l.aufmass.daily_qty || 0),
-            unit: l.aufmass.unit,
-            location: l.aufmass.location || '',
-            photo_url
-          });
+          const urls = []; for (const ph of l.aufmass.photos) urls.push(await uploadPhotoToSupabase(ph.blob, 'aufmass'));
+          const { error: mErr } = await sb.from('daily_measurements').insert({ allocation_id: allocRow.id, work_date, project_number: p.project_number, pos_number: l.pos || null, lv_target_qty: l.aufmass.lv_target_qty ? Number(l.aufmass.lv_target_qty) : null, lv_target_hours: l.aufmass.lv_target_hours ? Number(l.aufmass.lv_target_hours) : null, daily_qty: Number(l.aufmass.daily_qty || 0), unit: l.aufmass.unit, location: l.aufmass.location || '', photo_url: urls.length ? urls.join('\n') : null });
           if (mErr) throw mErr;
         }
-
         if (l.type === 'REGIE') {
-          const { error: rErr } = await sb.from('regie_details').insert({
-            allocation_id: allocRow.id,
-            work_date,
-            project_number: p.project_number,
-            description: l.text,
-            client_name: l.regie.client_name || '',
-            travel_hours: Number(l.regie.travel_hours || 0),
-            travel_km: Number(l.regie.travel_km || 0),
-            extra_tools: l.regie.extra_tools || '',
-            machine_hours: l.regie.machine_hours,
-            materials: l.regie.materials,
-            status: 'entwurf'
-          });
+          const { error: rErr } = await sb.from('regie_details').insert({ allocation_id: allocRow.id, work_date, project_number: p.project_number, description: l.text, client_name: l.regie.client_name || '', travel_hours: Number(l.regie.travel_hours || 0), travel_km: Number(l.regie.travel_km || 0), extra_tools: l.regie.extra_tools || '', machine_hours: l.regie.machine_hours, materials: l.regie.materials, status: 'entwurf' });
           if (rErr) throw rErr;
         }
       }
     }
-
-    st.style.color = 'var(--ok)';
-    st.textContent = 'Tagesbericht erfolgreich gespeichert!';
-  } catch (err) {
-    st.style.color = 'var(--err)';
-    st.textContent = 'Fehler beim Speichern: ' + err.message;
-  }
+    st.style.color = 'var(--ok)'; st.textContent = 'Tagesbericht erfolgreich gespeichert!';
+  } catch (err) { st.style.color = 'var(--err)'; st.textContent = 'Fehler beim Speichern: ' + err.message; }
 }
 
 async function logUserLogin(email) {
-  try {
-    const isMobile = /Mobi|Android|iPhone/i.test(navigator.userAgent);
-    await sb.from('login_logs').insert({
-      user_email: email,
-      device_info: isMobile ? 'Handy / Tablet' : 'PC / Laptop'
-    });
-  } catch (e) {
-    console.error('Login-Log fehlgeschlagen:', e);
-  }
+  try { await sb.from('login_logs').insert({ user_email: email, device_info: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Handy / Tablet' : 'PC / Laptop' }); } catch (e) {}
 }
-
 async function loadLoginLogs() {
-  const el = document.getElementById('loginLogsContainer');
-  if (!el) return;
+  const el = document.getElementById('loginLogsContainer'); if (!el) return;
   try {
-    const { data, error } = await sb
-      .from('login_logs')
-      .select('*')
-      .order('logged_in_at', { ascending: false })
-      .limit(20);
+    const { data, error } = await sb.from('login_logs').select('*').order('logged_in_at', { ascending: false }).limit(20);
     if (error) throw error;
-
-    if (!data || data.length === 0) {
-      el.innerHTML = '<div style="color:#888;">Noch keine Logins protokolliert.</div>';
-      return;
-    }
-
-    el.innerHTML = `
-      <table class="summary-table">
-        <thead>
-          <tr><th>Benutzer</th><th>Datum &amp; Uhrzeit</th><th>Gerät</th></tr>
-        </thead>
-        <tbody>
-          ${data.map(r => {
-            const dt = new Date(r.logged_in_at);
-            const str = dt.toLocaleDateString('de-DE') + ' ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-            return `<tr>
-              <td><strong>${r.user_email}</strong></td>
-              <td>${str} Uhr</td>
-              <td>${r.device_info || '–'}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
-    `;
-  } catch (err) {
-    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
-  }
+    el.innerHTML = (!data || !data.length) ? '<div style="color:#888;">Noch keine Logins protokolliert.</div>' :
+      `<table class="summary-table"><thead><tr><th>Benutzer</th><th>Datum &amp; Uhrzeit</th><th>Gerät</th></tr></thead><tbody>
+      ${data.map(r => { const dt = new Date(r.logged_in_at); return `<tr><td><strong>${r.user_email}</strong></td><td>${dt.toLocaleDateString('de-DE')} ${dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</td><td>${r.device_info || '–'}</td></tr>`; }).join('')}
+      </tbody></table>`;
+  } catch (err) { el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`; }
 }
 
 // === URLAUBS-GLOCKE ===
 const SEEN_ABS_KEY = 'steinbeton_seen_absences';
 let bellNotifications = [];
-
-function getSeenAbsIds() {
-  try {
-    return JSON.parse(localStorage.getItem(SEEN_ABS_KEY) || '[]');
-  } catch (e) {
-    return [];
-  }
-}
-
+function getSeenAbsIds() { try { return JSON.parse(localStorage.getItem(SEEN_ABS_KEY) || '[]'); } catch (e) { return []; } }
 async function checkVacationNotifications() {
   if (!currentUser) return;
   try {
-    const year = new Date().getFullYear();
-    const { data, error } = await sb
-      .from('absences')
-      .select('id, employee_name, start_date, end_date, status')
-      .eq('absence_type', 'Urlaub (Antrag)')
-      .in('status', ['genehmigt', 'abgelehnt'])
-      .gte('start_date', `${year}-01-01`)
-      .order('start_date', { ascending: false })
-      .limit(20);
+    const { data, error } = await sb.from('absences').select('id, employee_name, start_date, end_date, status').eq('absence_type', 'Urlaub (Antrag)').in('status', ['genehmigt', 'abgelehnt']).gte('start_date', `${new Date().getFullYear()}-01-01`).order('start_date', { ascending: false }).limit(20);
     if (error) throw error;
-
     const seen = getSeenAbsIds();
-    bellNotifications = (data || []).map(r => ({
-      ...r,
-      isNew: !seen.includes(String(r.id))
+    bellNotifications = (data || []).map(r => ({ ...r, isNew: !seen.includes(String(r.id)) }));
+    const unread = bellNotifications.filter(n => n.isNew).length;
+    const badge = document.getElementById('bellBadge'), list = document.getElementById('bellList');
+    if (badge) { badge.textContent = unread > 9 ? '9+' : String(unread); badge.style.display = unread > 0 ? 'flex' : 'none'; }
+    if (list) list.innerHTML = !bellNotifications.length ? '<div style="color:#888;padding:6px 0;">Noch keine entschiedenen Urlaubsanträge.</div>' :
+      bellNotifications.map(n => `<div class="bell-item" style="${n.isNew ? 'background:rgba(142,68,173,0.18);border-radius:6px;' : ''}"><strong>${n.employee_name}</strong><br/>${formatDateDE(n.start_date)} – ${formatDateDE(n.end_date)}: <span style="color:${n.status === 'genehmigt' ? '#8be08e' : '#ff9a9a'};font-weight:700;">${n.status}</span>${n.isNew ? ' <span class="badge badge-warn" style="font-size:0.65rem;">Neu</span>' : ''}</div>`).join('');
+  } catch (e) {}
+}
+function toggleBellMenu() { const m = document.getElementById('bellMenu'); if (m) m.style.display = m.style.display === 'block' ? 'none' : 'block'; }
+function markAllBellRead() { localStorage.setItem(SEEN_ABS_KEY, JSON.stringify([...new Set([...getSeenAbsIds(), ...bellNotifications.map(n => String(n.id))])])); checkVacationNotifications(); }
+function openAbsenceFromBell() { document.getElementById('bellMenu').style.display = 'none'; switchTab('absence'); markAllBellRead(); }
+document.addEventListener('click', (e) => { const m = document.getElementById('bellMenu'), b = document.getElementById('bellBtn'); if (m && b && !m.contains(e.target) && !b.contains(e.target)) m.style.display = 'none'; });
+
+// === SCHULUNGS-, BG-MERKHEFT- & UVV-PORTAL ===
+let trainingModulesCache = [];
+let sigHasDrawing = false;
+let sigCtx = null;
+let sigDrawing = false;
+
+function initSigCanvas() {
+  const canvas = document.getElementById('trSigCanvas');
+  if (!canvas || sigCtx) return;
+  sigCtx = canvas.getContext('2d');
+  sigCtx.lineWidth = 2.5;
+  sigCtx.lineCap = 'round';
+  sigCtx.strokeStyle = '#000000';
+
+  const getPos = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+  };
+
+  const start = (e) => { e.preventDefault(); sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
+  const move = (e) => { if (!sigDrawing) return; e.preventDefault(); const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); sigHasDrawing = true; };
+  const end = () => { sigDrawing = false; };
+
+  canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); canvas.addEventListener('mouseup', end); canvas.addEventListener('mouseleave', end);
+  canvas.addEventListener('touchstart', start, { passive: false }); canvas.addEventListener('touchmove', move, { passive: false }); canvas.addEventListener('touchend', end);
+}
+
+function clearSigCanvas() {
+  const canvas = document.getElementById('trSigCanvas');
+  if (!canvas || !sigCtx) return;
+  sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+  sigHasDrawing = false;
+}
+
+async function loadTrainingPortal() {
+  const sel = document.getElementById('trModuleSelect');
+  const crewEl = document.getElementById('trCrewChecks');
+  const histEl = document.getElementById('trHistoryContainer');
+
+  crewEl.innerHTML = crew.length === 0
+    ? '<span style="color:#888; font-size:0.8rem;">Tipp: Namen einfach im Feld unten eintragen oder im Tagesbericht eine Kolonne anlegen.</span>'
+    : crew.map(m => `<label class="ma-check"><input type="checkbox" class="tr-ma-chk" value="${m.name}" checked /> ${m.name} (${m.role})</label>`).join('');
+
+  try {
+    const [{ data: mods, error: mErr }, { data: comps, error: cErr }] = await Promise.all([
+      sb.from('training_modules').select('*').order('category').order('title'),
+      sb.from('training_completions').select('*').order('completed_at', { ascending: false }).limit(50)
+    ]);
+    if (mErr) throw mErr;
+    if (cErr) throw cErr;
+
+    trainingModulesCache = mods || [];
+    sel.innerHTML = '<option value="">Bitte Thema / BG-Merkheft wählen...</option>' +
+      trainingModulesCache.map(m => `<option value="${m.id}">[${m.category}] ${m.title}</option>`).join('');
+    onSelectTrainingModule();
+
+    if (!comps || comps.length === 0) {
+      histEl.innerHTML = '<div style="color:#888;">Noch keine Unterweisungen dokumentiert.</div>';
+    } else {
+      histEl.innerHTML = `<table class="summary-table"><thead><tr><th>Datum</th><th>Teilnehmer</th><th>Thema</th><th>Unterschrift</th></tr></thead><tbody>
+        ${comps.map(c => {
+          const mod = trainingModulesCache.find(x => x.id === c.module_id);
+          const dt = new Date(c.completed_at);
+          return `<tr>
+            <td style="white-space:nowrap;">${dt.toLocaleDateString('de-DE')} ${dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</td>
+            <td><strong>${c.employee_name}</strong><br/><span style="color:#888;font-size:0.72rem;">von: ${c.conducted_by || c.user_email}</span></td>
+            <td>${mod ? mod.title : 'Unterweisung'}</td>
+            <td>${c.signature_data ? `<img src="${c.signature_data}" style="max-height:36px; background:#fff; border-radius:4px; padding:2px;" />` : '–'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody></table>`;
+    }
+  } catch (err) {
+    histEl.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+  }
+}
+
+function onSelectTrainingModule() {
+  const id = document.getElementById('trModuleSelect')?.value;
+  const info = document.getElementById('trModuleInfo');
+  if (!info) return;
+  const mod = trainingModulesCache.find(m => m.id === id);
+  if (!mod) { info.style.display = 'none'; return; }
+  info.style.display = 'block';
+  info.innerHTML = `<strong>${mod.title}</strong> ${mod.is_mandatory ? '<span class="badge badge-warn">Pflicht</span>' : ''}<br/>
+    <div style="margin:4px 0; color:#bbb;">${mod.description || ''}</div>
+    ${mod.video_url ? `<a href="${mod.video_url}" target="_blank" style="color:#6bb9f0; text-decoration:underline; font-weight:600;">📖 BG-Merkheft / Video öffnen ↗</a>` : ''}`;
+}
+
+async function saveTrainingCompletion() {
+  const st = document.getElementById('trStatus');
+  const module_id = document.getElementById('trModuleSelect').value;
+  const checkedNames = Array.from(document.querySelectorAll('.tr-ma-chk:checked')).map(c => c.value.trim()).filter(Boolean);
+  const extraName = document.getElementById('trExtraName').value.trim();
+  const participants = [...new Set([...checkedNames, ...(extraName ? [extraName] : [])])];
+
+  if (!module_id) { st.style.color = 'var(--err)'; st.textContent = 'Bitte zuerst ein Thema / BG-Merkheft auswählen.'; return; }
+  if (participants.length === 0) { st.style.color = 'var(--err)'; st.textContent = 'Bitte mindestens einen Teilnehmer auswählen oder eintragen.'; return; }
+  if (!sigHasDrawing) { st.style.color = 'var(--err)'; st.textContent = 'Bitte zuerst mit dem Finger im weißen Feld unterschreiben.'; return; }
+
+  const signature_data = document.getElementById('trSigCanvas').toDataURL('image/png');
+  st.style.color = '#fff'; st.textContent = 'Speichere Nachweis...';
+
+  try {
+    const rows = participants.map(name => ({
+      module_id, user_email: currentUser?.email || '', conducted_by: currentUser?.email || '', employee_name: name, signature_data
     }));
-
-    const unreadCount = bellNotifications.filter(n => n.isNew).length;
-    const badge = document.getElementById('bellBadge');
-    const list = document.getElementById('bellList');
-    if (badge) {
-      badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
-      badge.style.display = unreadCount > 0 ? 'flex' : 'none';
-    }
-    if (list) {
-      if (bellNotifications.length === 0) {
-        list.innerHTML = '<div style="color:#888; padding:6px 0;">Noch keine entschiedenen Urlaubsanträge.</div>';
-      } else {
-        list.innerHTML = bellNotifications.map(n => `
-          <div class="bell-item" style="${n.isNew ? 'background:rgba(142,68,173,0.18); border-radius:6px;' : ''}">
-            <strong>${n.employee_name}</strong><br/>
-            ${formatDateDE(n.start_date)} – ${formatDateDE(n.end_date)}:
-            <span style="color:${n.status === 'genehmigt' ? '#8be08e' : '#ff9a9a'}; font-weight:700;">${n.status}</span>
-            ${n.isNew ? '<span class="badge badge-warn" style="margin-left:4px; font-size:0.65rem;">Neu</span>' : ''}
-          </div>
-        `).join('');
-      }
-    }
-  } catch (e) {
-    console.error('Glocken-Check fehlgeschlagen:', e);
+    const { error } = await sb.from('training_completions').insert(rows);
+    if (error) throw error;
+    st.style.color = 'var(--ok)';
+    st.textContent = `Unterweisung für ${participants.length} Teilnehmer inkl. Unterschrift gespeichert!`;
+    document.getElementById('trExtraName').value = '';
+    clearSigCanvas();
+    loadTrainingPortal();
+  } catch (err) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Fehler beim Speichern: ' + err.message;
   }
 }
-
-function toggleBellMenu() {
-  const menu = document.getElementById('bellMenu');
-  if (menu) menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
-}
-
-function markAllBellRead() {
-  const ids = bellNotifications.map(n => String(n.id));
-  const merged = [...new Set([...getSeenAbsIds(), ...ids])];
-  localStorage.setItem(SEEN_ABS_KEY, JSON.stringify(merged));
-  checkVacationNotifications();
-}
-
-function openAbsenceFromBell() {
-  document.getElementById('bellMenu').style.display = 'none';
-  switchTab('absence');
-  markAllBellRead();
-}
-
-document.addEventListener('click', (e) => {
-  const menu = document.getElementById('bellMenu');
-  const btn = document.getElementById('bellBtn');
-  if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
-    menu.style.display = 'none';
-  }
-});
 </script>
 </body>
 </html>
