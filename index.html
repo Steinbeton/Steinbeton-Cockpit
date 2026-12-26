@@ -1002,9 +1002,19 @@ function renderApprovalsQueue() {
       ? '<span class="badge badge-datev">✓ DATEV gesendet</span>'
       : (st === 'freigegeben' ? '<span class="badge">⏳ Warte auf DATEV</span>' : '');
 
-    // Dropdown-Optionen aus euren Projekten + Kostenkategorien bauen
+    // Dropdown-Optionen: Ohne ANF, Berufsschule, HWK, BA-Studium & Schulung (0000-HOF bleibt drin!)
+    const filteredProjects = availableProjects.filter(p => {
+      const nu = String(p.project_number || '').trim().toUpperCase();
+      if (nu.startsWith('ANF')) return false;
+      if (nu === '0001-BERUFSSCHULE') return false;
+      if (nu === '0002-HANDWERKSKAMMER') return false;
+      if (nu === '0003-BA-STUDIUM') return false;
+      if (nu === '0004-SCHULUNG') return false;
+      return true;
+    });
+
     const baseOpts = [
-      ...availableProjects.map(p => ({ val: p.project_number, label: `${p.project_number} – ${p.name}` })),
+      ...filteredProjects.map(p => ({ val: p.project_number, label: `${p.project_number} – ${p.name}` })),
       { val: 'Kraftstoff', label: 'Kraftstoff' },
       { val: 'KFZ-Reparatur', label: 'KFZ-Reparatur' },
       { val: 'Baumaschinen', label: 'Baumaschinen' },
