@@ -705,7 +705,7 @@
       </div>
     </div>
 
-    <!-- REITER 7: SCHULUNG, BG-MERKHEFTE & UVV-NACHWEIS MIT UNTERSCHRIFT -->
+    <!-- REITER 7: SCHULUNG, BG-MERKHEFTE & UVV-NACHWEIS MIT ONE-PAGER -->
     <div id="tabTraining" style="display:none;">
       <div class="card" style="border-color:#2980b9; background:#0f1720;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -714,35 +714,55 @@
         </div>
 
         <p style="font-size:0.84rem; color:#ccc; margin-top:0;">
-          Wähle ein Thema/BG-Merkheft aus, trage die teilnehmenden Mitarbeiter ein und lass sie <strong>direkt per Finger auf dem Display unterschreiben</strong>.
+          1. Thema wählen → 2. Ort &amp; Unterweiser eintragen → 3. Jeden Mitarbeiter einzeln per Finger unterschreiben lassen → 4. One-Pager als PDF für Google Drive drucken.
         </p>
 
-        <!-- MODUL-AUSWAHL -->
+        <!-- 1. MODUL-AUSWAHL -->
         <div class="field" style="margin-bottom:10px;">
           <label>1. Unterweisung / BG-Merkheft / Video wählen *</label>
           <select id="trModuleSelect" onchange="onSelectTrainingModule()"></select>
         </div>
         <div id="trModuleInfo" style="background:#141d26; border:1px solid #2c4a66; border-radius:8px; padding:10px; margin-bottom:12px; font-size:0.84rem; color:#ddd; display:none;"></div>
 
-        <!-- TEILNEHMER-AUSWAHL -->
-        <div class="field" style="margin-bottom:8px;">
-          <label>2. Teilnehmer auswählen oder Namen eintragen *</label>
-          <div id="trCrewChecks" class="ma-checks" style="margin-bottom:8px;"></div>
-          <input type="text" id="trExtraName" placeholder="Zusätzlicher Teilnehmer (Vor- & Nachname)" />
-        </div>
-
-        <!-- UNTERSCHRIFTSFELD (FINGER-SIGNATUR) -->
-        <div style="margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label style="margin:0;">3. Unterschrift(en) mit dem Finger *</label>
-            <button type="button" class="btn-light" style="padding:3px 8px; font-size:0.75rem;" onclick="clearSigCanvas()">Löschen</button>
+        <!-- 2. KOPFDATEN (ORT, UNTERWEISER, DATUM) -->
+        <div class="row" style="margin-bottom:12px;">
+          <div class="field" style="flex:1; min-width:140px;">
+            <label>Ort / Baustelle *</label>
+            <input type="text" id="trLocation" placeholder="z. B. Hof Bad Rodach" />
           </div>
-          <canvas id="trSigCanvas" width="600" height="160" style="width:100%; max-width:600px; height:160px; background:#ffffff; border-radius:8px; border:2px solid #2980b9; touch-action:none; cursor:crosshair;"></canvas>
+          <div class="field" style="flex:1; min-width:140px;">
+            <label>Unterweiser *</label>
+            <input type="text" id="trConductor" placeholder="Vor- & Nachname" />
+          </div>
         </div>
 
-        <button type="button" class="btn-ok" style="width:100%; padding:13px; font-size:0.96rem;" onclick="saveTrainingCompletion()">
-          ✅ Unterweisung inkl. Unterschrift rechtssicher speichern
-        </button>
+        <!-- 3. EINZELN UNTERSCHREIBEN & ZUR LISTE HINZUFÜGEN -->
+        <div style="background:#141d26; border:1px solid #2c4a66; border-radius:8px; padding:12px; margin-bottom:12px;">
+          <div class="field" style="margin-bottom:8px;">
+            <label>Teilnehmer (Klarname) *</label>
+            <input type="text" id="trSignerName" placeholder="Vor- & Nachname des Mitarbeiters" />
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label style="margin:0;">Unterschrift mit dem Finger *</label>
+            <button type="button" class="btn-light" style="padding:3px 8px; font-size:0.75rem;" onclick="clearSigCanvas()">Feld leeren</button>
+          </div>
+          <canvas id="trSigCanvas" width="600" height="150" style="width:100%; max-width:600px; height:150px; background:#ffffff; border-radius:8px; border:2px solid #2980b9; touch-action:none; cursor:crosshair;"></canvas>
+          <button type="button" class="btn-primary" style="width:100%; margin-top:8px; padding:10px;" onclick="addTrainingSigner()">
+            ➕ Unterschrift zur Liste hinzufügen
+          </button>
+        </div>
+
+        <!-- LISTE DER BEREITS UNTERSCHRIEBENEN MA -->
+        <div id="trSignersList" style="margin-bottom:12px; font-size:0.84rem; color:#ccc;">
+          <div style="color:#888;">Noch keine Unterschriften für diese Unterweisung erfasst.</div>
+        </div>
+
+        <!-- 4. SPEICHERN & ONE-PAGER DRUCKEN -->
+        <div class="row" style="margin-bottom:0;">
+          <button type="button" class="btn-ok" style="flex:1; padding:13px; font-size:0.95rem;" onclick="saveAndPrintTrainingSession()">
+            🖨️ Speichern &amp; One-Pager drucken / PDF
+          </button>
+        </div>
         <div id="trStatus"></div>
       </div>
 
@@ -2379,8 +2399,9 @@ function markAllBellRead() { localStorage.setItem(SEEN_ABS_KEY, JSON.stringify([
 function openAbsenceFromBell() { document.getElementById('bellMenu').style.display = 'none'; switchTab('absence'); markAllBellRead(); }
 document.addEventListener('click', (e) => { const m = document.getElementById('bellMenu'), b = document.getElementById('bellBtn'); if (m && b && !m.contains(e.target) && !b.contains(e.target)) m.style.display = 'none'; });
 
-// === SCHULUNGS-, BG-MERKHEFT- & UVV-PORTAL ===
+// === SCHULUNGS-, BG-MERKHEFT- & UVV-PORTAL (MIT ONE-PAGER) ===
 let trainingModulesCache = [];
+let trSessionSigners = [];
 let sigHasDrawing = false;
 let sigCtx = null;
 let sigDrawing = false;
@@ -2419,12 +2440,7 @@ function clearSigCanvas() {
 
 async function loadTrainingPortal() {
   const sel = document.getElementById('trModuleSelect');
-  const crewEl = document.getElementById('trCrewChecks');
   const histEl = document.getElementById('trHistoryContainer');
-
-  crewEl.innerHTML = crew.length === 0
-    ? '<span style="color:#888; font-size:0.8rem;">Tipp: Namen einfach im Feld unten eintragen oder im Tagesbericht eine Kolonne anlegen.</span>'
-    : crew.map(m => `<label class="ma-check"><input type="checkbox" class="tr-ma-chk" value="${m.name}" checked /> ${m.name} (${m.role})</label>`).join('');
 
   try {
     const [{ data: mods, error: mErr }, { data: comps, error: cErr }] = await Promise.all([
@@ -2442,7 +2458,8 @@ async function loadTrainingPortal() {
     if (!comps || comps.length === 0) {
       histEl.innerHTML = '<div style="color:#888;">Noch keine Unterweisungen dokumentiert.</div>';
     } else {
-      histEl.innerHTML = `<table class="summary-table"><thead><tr><th>Datum</th><th>Teilnehmer</th><th>Thema</th><th>Unterschrift</th></tr></thead><tbody>
+      window.trainingCompsCache = comps;
+      histEl.innerHTML = `<table class="summary-table"><thead><tr><th>Datum</th><th>Teilnehmer</th><th>Thema</th><th>Unterschrift</th><th>PDF</th></tr></thead><tbody>
         ${comps.map(c => {
           const mod = trainingModulesCache.find(x => x.id === c.module_id);
           const dt = new Date(c.completed_at);
@@ -2451,6 +2468,7 @@ async function loadTrainingPortal() {
             <td><strong>${c.employee_name}</strong><br/><span style="color:#888;font-size:0.72rem;">von: ${c.conducted_by || c.user_email}</span></td>
             <td>${mod ? mod.title : 'Unterweisung'}</td>
             <td>${c.signature_data ? `<img src="${c.signature_data}" style="max-height:36px; background:#fff; border-radius:4px; padding:2px;" />` : '–'}</td>
+            <td><button type="button" class="btn-light" style="padding:4px 8px; font-size:0.75rem;" onclick="printTrainingProof('${c.id}')">🖨️ PDF</button></td>
           </tr>`;
         }).join('')}
       </tbody></table>`;
@@ -2472,35 +2490,198 @@ function onSelectTrainingModule() {
     ${mod.video_url ? `<a href="${mod.video_url}" target="_blank" style="color:#6bb9f0; text-decoration:underline; font-weight:600;">📖 BG-Merkheft / Video öffnen ↗</a>` : ''}`;
 }
 
-async function saveTrainingCompletion() {
+function addTrainingSigner() {
+  const nameInput = document.getElementById('trSignerName');
+  const name = nameInput.value.trim();
+  const st = document.getElementById('trStatus');
+
+  if (!name) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte zuerst den Klarnamen des Mitarbeiters eingeben.';
+    return;
+  }
+  if (!sigHasDrawing) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte zuerst im weißen Feld unterschreiben.';
+    return;
+  }
+
+  const sigData = document.getElementById('trSigCanvas').toDataURL('image/png');
+  trSessionSigners.push({ name, signature_data: sigData });
+
+  nameInput.value = '';
+  clearSigCanvas();
+  st.textContent = '';
+  renderTrainingSigners();
+}
+
+function removeTrainingSigner(idx) {
+  trSessionSigners.splice(idx, 1);
+  renderTrainingSigners();
+}
+
+function renderTrainingSigners() {
+  const el = document.getElementById('trSignersList');
+  if (!el) return;
+  if (trSessionSigners.length === 0) {
+    el.innerHTML = '<div style="color:#888;">Noch keine Unterschriften für diese Unterweisung erfasst.</div>';
+    return;
+  }
+  el.innerHTML = `<strong style="color:#6bb9f0;">Erfasste Teilnehmer (${trSessionSigners.length}):</strong>` +
+    `<table class="summary-table" style="margin-top:6px;"><tbody>` +
+    trSessionSigners.map((s, i) => `
+      <tr>
+        <td><strong>${s.name}</strong></td>
+        <td><img src="${s.signature_data}" style="max-height:36px; background:#fff; border-radius:4px; padding:2px;" /></td>
+        <td style="text-align:right;"><button type="button" class="btn-light" style="padding:3px 7px; font-size:0.75rem;" onclick="removeTrainingSigner(${i})">✕</button></td>
+      </tr>
+    `).join('') +
+    `</tbody></table>`;
+}
+
+async function saveAndPrintTrainingSession() {
   const st = document.getElementById('trStatus');
   const module_id = document.getElementById('trModuleSelect').value;
-  const checkedNames = Array.from(document.querySelectorAll('.tr-ma-chk:checked')).map(c => c.value.trim()).filter(Boolean);
-  const extraName = document.getElementById('trExtraName').value.trim();
-  const participants = [...new Set([...checkedNames, ...(extraName ? [extraName] : [])])];
+  const location = document.getElementById('trLocation').value.trim();
+  const conductor = document.getElementById('trConductor').value.trim() || (currentUser?.email || '');
 
-  if (!module_id) { st.style.color = 'var(--err)'; st.textContent = 'Bitte zuerst ein Thema / BG-Merkheft auswählen.'; return; }
-  if (participants.length === 0) { st.style.color = 'var(--err)'; st.textContent = 'Bitte mindestens einen Teilnehmer auswählen oder eintragen.'; return; }
-  if (!sigHasDrawing) { st.style.color = 'var(--err)'; st.textContent = 'Bitte zuerst mit dem Finger im weißen Feld unterschreiben.'; return; }
+  if (!module_id) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte zuerst ein Thema / BG-Merkheft auswählen.';
+    return;
+  }
+  if (!location) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte den Ort / die Baustelle angeben.';
+    return;
+  }
+  if (trSessionSigners.length === 0) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte mindestens einen Teilnehmer hinzufügen und unterschreiben lassen.';
+    return;
+  }
 
-  const signature_data = document.getElementById('trSigCanvas').toDataURL('image/png');
-  st.style.color = '#fff'; st.textContent = 'Speichere Nachweis...';
+  st.style.color = '#fff';
+  st.textContent = 'Speichere Unterweisung & erstelle One-Pager...';
 
   try {
-    const rows = participants.map(name => ({
-      module_id, user_email: currentUser?.email || '', conducted_by: currentUser?.email || '', employee_name: name, signature_data
+    const rows = trSessionSigners.map(s => ({
+      module_id,
+      user_email: currentUser?.email || '',
+      conducted_by: conductor,
+      employee_name: s.name,
+      signature_data: s.signature_data
     }));
     const { error } = await sb.from('training_completions').insert(rows);
     if (error) throw error;
+
+    const mod = trainingModulesCache.find(m => m.id === module_id);
+    printTrainingOnePager({
+      title: mod ? mod.title : 'Sicherheitsunterweisung',
+      description: mod ? (mod.description || '') : '',
+      conductor,
+      location,
+      date: new Date(),
+      signers: [...trSessionSigners]
+    });
+
     st.style.color = 'var(--ok)';
-    st.textContent = `Unterweisung für ${participants.length} Teilnehmer inkl. Unterschrift gespeichert!`;
-    document.getElementById('trExtraName').value = '';
-    clearSigCanvas();
+    st.textContent = `Gespeichert! ${trSessionSigners.length} Teilnehmer im One-Pager geöffnet.`;
+    trSessionSigners = [];
+    renderTrainingSigners();
     loadTrainingPortal();
   } catch (err) {
     st.style.color = 'var(--err)';
     st.textContent = 'Fehler beim Speichern: ' + err.message;
   }
+}
+
+function printTrainingOnePager(data) {
+  const rowsHtml = data.signers.map((s, idx) => `
+    <tr>
+      <td style="text-align:center; width:40px;">${idx + 1}</td>
+      <td><strong>${s.name}</strong></td>
+      <td style="text-align:center;"><img src="${s.signature_data}" style="max-height:48px; max-width:220px;" /></td>
+    </tr>
+  `).join('');
+
+  const html = `<!DOCTYPE html>
+  <html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Unterweisung – ${data.title}</title>
+    <style>
+      body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 28px; font-size: 13px; }
+      .header { border-bottom: 3px solid #e67e22; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+      h1 { margin: 0 0 4px; font-size: 19px; }
+      .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; background: #f5f5f5; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+      th, td { border: 1px solid #999; padding: 8px 10px; text-align: left; vertical-align: middle; }
+      th { background: #eaeaea; font-size: 12px; }
+      .footer { margin-top: 24px; font-size: 11px; color: #555; border-top: 1px solid #ccc; padding-top: 8px; }
+      @media print { .no-print { display: none; } body { margin: 12px; } }
+    </style>
+  </head>
+  <body>
+    <div class="no-print" style="margin-bottom:14px;">
+      <button onclick="window.print()" style="padding:10px 18px; background:#e67e22; color:#fff; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">🖨️ Als PDF speichern / Drucken (für Google Drive)</button>
+    </div>
+    <div class="header">
+      <div>
+        <h1>${data.title}</h1>
+        <div style="color:#444;">Unterweisungsnachweis (UVV / BG BAU) – Steinbeton</div>
+      </div>
+      <div style="font-size:12px; text-align:right;">
+        <strong>Teilnehmer:</strong> ${data.signers.length}
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>Unterweiser:</strong><br/>${data.conductor}</div>
+      <div><strong>Datum &amp; Uhrzeit:</strong><br/>${data.date.toLocaleDateString('de-DE')} – ${data.date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</div>
+      <div style="grid-column: 1 / -1;"><strong>Ort / Baustelle:</strong> ${data.location}</div>
+      ${data.description ? `<div style="grid-column: 1 / -1;"><strong>Thema / Kurzinhalt:</strong> ${data.description}</div>` : ''}
+    </div>
+    <p style="margin:8px 0 12px;">Mit ihrer Unterschrift bestätigen die nachfolgenden Mitarbeiter, dass sie über die Gefahren und Schutzmaßnahmen zum oben genannten Thema unterwiesen wurden und die Inhalte verstanden haben.</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:center;">Nr.</th>
+          <th>Klarname (Vor- &amp; Nachname)</th>
+          <th style="text-align:center;">Unterschrift</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+      </tbody>
+    </table>
+    <div class="footer">
+      Erstellt mit Steinbeton Cockpit am ${data.date.toLocaleDateString('de-DE')} · Dokument bitte als PDF archivieren (Google Drive / BG-Nachweisordner).
+    </div>
+  </body>
+  </html>`;
+
+  const w = window.open('', '_blank');
+  if (!w) {
+    alert('Bitte Pop-ups im Browser erlauben, damit der One-Pager geöffnet werden kann.');
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+function printTrainingProof(compId) {
+  const c = (window.trainingCompsCache || []).find(x => String(x.id) === String(compId));
+  if (!c) return;
+  const mod = trainingModulesCache.find(x => x.id === c.module_id);
+  printTrainingOnePager({
+    title: mod ? mod.title : 'Sicherheitsunterweisung',
+    description: mod ? (mod.description || '') : '',
+    conductor: c.conducted_by || c.user_email || '–',
+    location: 'Nachdruck aus Archiv',
+    date: new Date(c.completed_at),
+    signers: [{ name: c.employee_name, signature_data: c.signature_data || '' }]
+  });
 }
 </script>
 </body>
