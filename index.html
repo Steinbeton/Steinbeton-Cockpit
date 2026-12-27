@@ -428,98 +428,121 @@
       </div>
     </div>
 
-    <!-- REITER 4: ANFRAGEN (NUR ADMIN, BAULEITER & PAUL) -->
+    <!-- REITER 4: ANFRAGEN (SUPABASE + EXCEL-ÜBERSICHT + GOOGLE DRIVE ORDNER) -->
     <div id="tabInquiry" style="display:none;">
       <div class="card inq-card">
-        <h2>📥 Neue Anfrage anlegen (Tabelle + Drive-Ordner)</h2>
+        <h2>📥 Neue Anfrage anlegen</h2>
         <div class="row">
           <div class="field">
             <label>Anfragedatum *</label>
             <input type="date" id="inqDate" />
           </div>
-          <div class="field" style="max-width:130px;">
-            <label>Zielordner / Jahr *</label>
+          <div class="field" style="max-width:110px;">
+            <label>Jahr *</label>
             <select id="inqYear">
-              <option value="2026">Anfragen 2026</option>
-              <option value="2027">Anfragen 2027</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
             </select>
           </div>
           <div class="field">
-            <label>Bearbeiter *</label>
-            <select id="inqAssignee">
-              <option value="Andre Schmidt">Andre Schmidt</option>
-              <option value="Tobias Hanika">Tobias Hanika</option>
-              <option value="Paul Frank">Paul Frank</option>
+            <label>Status *</label>
+            <select id="inqStatusSelect">
+              <option value="ANF">ANF</option>
+              <option value="ANF R">ANF R</option>
+              <option value="ANF v">ANF v</option>
+              <option value="AB / BV">AB / BV</option>
+              <option value="AB / BV v">AB / BV v</option>
+              <option value="ANF abgelehnt">ANF abgelehnt</option>
+              <option value="ANG abgesagt">ANG abgesagt</option>
+              <option value="ANG verloren">ANG verloren</option>
             </select>
           </div>
         </div>
+
         <div class="row">
-          <div class="field" style="flex:2; min-width:170px;">
-            <label>Kunde / Auftraggeber *</label>
-            <input type="text" id="inqClient" placeholder="z. B. Stadt Bad Rodach / Musterbau GmbH" />
+          <div class="field" style="flex:2; min-width:180px;">
+            <label>Bauherr / Auftraggeber *</label>
+            <input type="text" id="inqClient" placeholder="z. B. Stadt Bad Rodach" />
           </div>
           <div class="field" style="flex:1; min-width:150px;">
-            <label>Ansprechpartner</label>
-            <input type="text" id="inqContactPerson" placeholder="Name" />
+            <label>Bauvorhabenstyp *</label>
+            <select id="inqProjectType">
+              <option value="gewerblich">gewerblich</option>
+              <option value="öffentlich">öffentlich</option>
+              <option value="privat">privat</option>
+              <option value="Generalunternehmer">Generalunternehmer</option>
+            </select>
           </div>
         </div>
+
         <div class="row">
-          <div class="field" style="flex:1; min-width:160px;">
-            <label>Telefon / E-Mail</label>
-            <input type="text" id="inqContactInfo" placeholder="Tel. oder E-Mail" />
+          <div class="field" style="flex:2; min-width:180px;">
+            <label>Bauvorhaben (Kurzbeschreibung) *</label>
+            <input type="text" id="inqProject" placeholder="z. B. Sanierung Sandsteinfassade Alte Saline" />
           </div>
-          <div class="field" style="flex:2; min-width:170px;">
-            <label>Bauvorhaben / Projektname *</label>
-            <input type="text" id="inqProject" placeholder="z. B. Pflasterung Hofzufahrt" />
+          <div class="field" style="max-width:160px;">
+            <label>Bausumme geschätzt</label>
+            <input type="text" id="inqVolume" placeholder="z. B. 35.000 €" />
           </div>
         </div>
+
         <div class="row">
-          <div class="field" style="flex:2; min-width:160px;">
-            <label>Ort / Baustelle</label>
-            <input type="text" id="inqLocation" placeholder="z. B. Bad Rodach" />
-          </div>
           <div class="field">
-            <label>Abgabefrist</label>
+            <label>Abgabe / Submission</label>
             <input type="date" id="inqDeadline" />
           </div>
           <div class="field">
-            <label>Geschätztes Volumen (€)</label>
-            <input type="text" id="inqVolume" placeholder="z. B. 25.000 €" />
-          </div>
-        </div>
-        <div class="row">
-          <div class="field" style="flex:2;">
-            <label>Gewerk / Kurzbeschreibung</label>
-            <input type="text" id="inqTrade" placeholder="z. B. Tiefbau, Betonarbeiten, Pflaster" />
+            <label>Bindefrist</label>
+            <input type="date" id="inqBinding" />
           </div>
           <div class="field">
-            <label>Status</label>
-            <select id="inqStatusSelect">
-              <option value="Neu">Neu</option>
-              <option value="In Kalkulation">In Kalkulation</option>
-              <option value="Angebot raus">Angebot raus</option>
-              <option value="Rückfragen offen">Rückfragen offen</option>
-            </select>
+            <label>Baustart</label>
+            <input type="date" id="inqStart" />
+          </div>
+          <div class="field">
+            <label>Bauende</label>
+            <input type="date" id="inqEnd" />
           </div>
         </div>
+
         <div class="field" style="margin-bottom:10px;">
           <label>Notizen / Hinweise</label>
-          <textarea id="inqNotes" rows="3" placeholder="Zusätzliche Infos zur Anfrage..."></textarea>
+          <textarea id="inqNotes" rows="2" placeholder="Zusätzliche Infos..."></textarea>
         </div>
+
         <div style="margin-bottom:14px;">
           <div class="photo-row">
             <label class="photo-btn">
-              📷 Foto(s) aus Galerie / Kamera (optional, bis 5)
+              📷 Foto(s) anhängen (bis 5)
               <input type="file" accept="image/*" multiple onchange="handleInqPhoto(this)" />
             </label>
             <button type="button" id="inqPhotoClear" class="btn-light" style="display:none;padding:5px 9px;font-size:0.78rem;" onclick="clearInqPhoto()">Alle entfernen</button>
           </div>
           <div id="inqPhotoPreviewList" class="photo-row"></div>
         </div>
+
         <button type="button" class="btn-inq" style="width:100%; padding:13px; font-size:0.98rem;" onclick="submitInquiry()">
-          Anfrage speichern &amp; Ordner erstellen
+          💾 Anfrage speichern &amp; Drive-Ordner anlegen
         </button>
         <div id="inqStatus"></div>
+      </div>
+
+      <!-- EXCEL-ÄHNLICHE ÜBERSICHT -->
+      <div class="card inq-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">📊 Anfragen-Übersicht</h2>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="inqFilterYear" onchange="loadInquiries()" style="width:auto; font-size:0.82rem; padding:5px 8px;">
+              <option value="ALL">Alle Jahre</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+            <button type="button" class="btn-light" style="padding:5px 10px; font-size:0.8rem;" onclick="loadInquiries()">🔄</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <div id="inqTableContainer" style="font-size:0.82rem; color:#ccc;">Lade Anfragen...</div>
+        </div>
       </div>
     </div>
 
@@ -787,8 +810,13 @@ const LOGIN_TIME_KEY = 'steinbeton_login_time';
 const MAX_SESSION_MS = 10 * 60 * 60 * 1000;
 let sessionCheckTimer = null;
 
-// === HIER DIE WEB-APP-URL AUS GOOGLE APPS SCRIPT EINTRAGEN ===
-const INQUIRY_SCRIPT_URL = 'DEINE_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
+// === GOOGLE APPS SCRIPT WEB-APP-URL FÜR ANFRAGEN-ORDNER ===
+const INQUIRY_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzM5tKxJE0vxz2IE63E64HMMv45uzbVyb4mXFLWkqZzrZi1a51BOZfhsyY5Vrn4RrhQ/exec';
+
+const INQ_STATUSES = [
+  'ANF R', 'ANF', 'ANF v', 'AB / BV', 'AB / BV v',
+  'ANF abgelehnt', 'ANG abgesagt', 'ANG verloren'
+];
 
 const PHOTO_BUCKET = 'baustellenfotos';
 const FIN_RATE_KEY = 'steinbeton_fin_hourly_rate';
@@ -943,6 +971,7 @@ function switchTab(tab) {
     document.getElementById('defTime').value = new Date().toTimeString().slice(0, 5);
   }
   if (tab === 'absence') loadAbsences();
+  if (tab === 'inquiry') loadInquiries();
   if (tab === 'bl') loadBlOverview();
   if (tab === 'fin') loadProjectFinances();
   if (tab === 'training') {
@@ -1022,7 +1051,6 @@ function renderApprovalsQueue() {
       ? '<span class="badge badge-datev">✓ DATEV gesendet</span>'
       : (st === 'freigegeben' ? '<span class="badge">⏳ Warte auf DATEV</span>' : '');
 
-    // Dropdown-Optionen: Ohne ANF, Berufsschule, HWK, BA-Studium & Schulung (0000-HOF bleibt drin!)
     const filteredProjects = availableProjects.filter(p => {
       const nu = String(p.project_number || '').trim().toUpperCase();
       if (nu.startsWith('ANF')) return false;
@@ -2035,30 +2063,169 @@ async function submitAbsence() {
   } catch (err) { st.style.color = 'var(--err)'; st.textContent = 'Fehler beim Speichern: ' + err.message; }
 }
 
+// === ANFRAGEN (SUPABASE + EXCEL-ÜBERSICHT + DRIVE-ORDNER) ===
+async function generateNextInquiryNumber(year) {
+  const prefix = `ANF-${year}-`;
+  const { data } = await sb
+    .from('inquiries')
+    .select('inquiry_number')
+    .eq('year', year)
+    .order('inquiry_number', { ascending: false })
+    .limit(1);
+
+  let nextNum = 1;
+  if (data && data.length > 0 && data[0].inquiry_number) {
+    const parts = String(data[0].inquiry_number).split('-');
+    const last = parseInt(parts[2], 10);
+    if (!isNaN(last)) nextNum = last + 1;
+  }
+  return prefix + String(nextNum).padStart(3, '0');
+}
+
 async function submitInquiry() {
   const st = document.getElementById('inqStatus');
-  if (!INQUIRY_SCRIPT_URL || INQUIRY_SCRIPT_URL.includes('DEINE_GOOGLE')) { st.style.color = 'var(--err)'; st.textContent = 'Bitte zuerst die Google-Apps-Script Web-App-URL in der index.html eintragen.'; return; }
-  const payload = {
-    inquiry_date: document.getElementById('inqDate').value, year: document.getElementById('inqYear').value, assignee: document.getElementById('inqAssignee').value,
-    client_name: document.getElementById('inqClient').value.trim(), contact_person: document.getElementById('inqContactPerson').value.trim(),
-    contact_info: document.getElementById('inqContactInfo').value.trim(), project_name: document.getElementById('inqProject').value.trim(),
-    location: document.getElementById('inqLocation').value.trim(), deadline: document.getElementById('inqDeadline').value,
-    est_volume: document.getElementById('inqVolume').value.trim(), trade_desc: document.getElementById('inqTrade').value.trim(),
-    status: document.getElementById('inqStatusSelect').value, notes: document.getElementById('inqNotes').value.trim(), created_by: currentUser?.email || ''
-  };
-  if (!payload.inquiry_date || !payload.client_name || !payload.project_name) { st.style.color = 'var(--err)'; st.textContent = 'Bitte Anfragedatum, Kunde und Bauvorhaben/Projektname ausfüllen.'; return; }
-  st.style.color = '#fff'; st.textContent = 'Lade Fotos hoch & lege Anfrage/Ordner an...';
+  const year = document.getElementById('inqYear').value;
+  const inquiry_date = document.getElementById('inqDate').value;
+  const client_name = document.getElementById('inqClient').value.trim();
+  const project_name = document.getElementById('inqProject').value.trim();
+
+  if (!inquiry_date || !client_name || !project_name) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Bitte Anfragedatum, Bauherr/Auftraggeber und Bauvorhaben ausfüllen.';
+    return;
+  }
+
+  st.style.color = '#fff';
+  st.textContent = 'Erzeuge Anfragenummer, erstelle Drive-Ordner & speichere...';
+
   try {
-    const urls = []; for (const p of inqPhotos) urls.push(await uploadPhotoToSupabase(p.blob, 'anfrage'));
-    payload.photo_urls = urls; payload.photo_url = urls.length ? urls.join('\n') : '';
-    const res = await fetch(INQUIRY_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Fehler im Apps Script');
+    const inquiry_number = await generateNextInquiryNumber(year);
+    const urls = [];
+    for (const p of inqPhotos) urls.push(await uploadPhotoToSupabase(p.blob, 'anfrage'));
+
+    let drive_folder_url = null;
+    if (INQUIRY_SCRIPT_URL && !INQUIRY_SCRIPT_URL.includes('DEINE_GOOGLE')) {
+      try {
+        const res = await fetch(INQUIRY_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ year, inquiry_number, client_name, project_name })
+        });
+        const json = await res.json();
+        if (json.ok && json.folderUrl) drive_folder_url = json.folderUrl;
+      } catch (driveErr) {
+        console.warn('Drive-Ordner konnte nicht erstellt werden:', driveErr);
+      }
+    }
+
+    const { error } = await sb.from('inquiries').insert({
+      inquiry_number,
+      year,
+      inquiry_date,
+      status: document.getElementById('inqStatusSelect').value,
+      client_name,
+      project_name,
+      project_type: document.getElementById('inqProjectType').value,
+      est_volume: document.getElementById('inqVolume').value.trim() || null,
+      submission_date: document.getElementById('inqDeadline').value || null,
+      binding_period: document.getElementById('inqBinding').value || null,
+      construction_start: document.getElementById('inqStart').value || null,
+      construction_end: document.getElementById('inqEnd').value || null,
+      drive_folder_url,
+      photo_url: urls.length ? urls.join('\n') : null,
+      notes: document.getElementById('inqNotes').value.trim() || null,
+      created_by: currentUser?.email || ''
+    });
+    if (error) throw error;
+
     st.style.color = 'var(--ok)';
-    st.innerHTML = json.folderUrl ? `Anfrage eingetragen &amp; Ordner erstellt! <a href="${json.folderUrl}" target="_blank" style="color:#48c9b0;text-decoration:underline;">Ordner öffnen</a>` : 'Anfrage erfolgreich weitergeleitet!';
-    ['inqClient','inqContactPerson','inqContactInfo','inqProject','inqLocation','inqDeadline','inqVolume','inqTrade','inqNotes'].forEach(id => document.getElementById(id).value = '');
+    st.innerHTML = `Anfrage <strong>${inquiry_number}</strong> gespeichert!` +
+      (drive_folder_url ? ` <a href="${drive_folder_url}" target="_blank" style="color:#48c9b0;text-decoration:underline;">📁 Drive-Ordner öffnen</a>` : ' (Drive-Link kann später ergänzt werden)');
+
+    ['inqClient','inqProject','inqVolume','inqDeadline','inqBinding','inqStart','inqEnd','inqNotes'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
     clearInqPhoto();
-  } catch (err) { st.style.color = 'var(--err)'; st.textContent = 'Fehler beim Anlegen: ' + err.message; }
+    loadInquiries();
+  } catch (err) {
+    st.style.color = 'var(--err)';
+    st.textContent = 'Fehler beim Speichern: ' + err.message;
+  }
+}
+
+async function loadInquiries() {
+  const el = document.getElementById('inqTableContainer');
+  if (!el) return;
+  const yearFilter = document.getElementById('inqFilterYear')?.value || 'ALL';
+
+  try {
+    let q = sb.from('inquiries').select('*').order('inquiry_number', { ascending: false });
+    if (yearFilter !== 'ALL') q = q.eq('year', yearFilter);
+    const { data, error } = await q;
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      el.innerHTML = '<div style="color:#888;">Noch keine Anfragen vorhanden.</div>';
+      return;
+    }
+
+    el.innerHTML = `
+      <table class="summary-table" style="min-width:980px;">
+        <thead>
+          <tr>
+            <th>Nr.</th>
+            <th>Status</th>
+            <th>Bauherr / Auftraggeber</th>
+            <th>Bauvorhaben</th>
+            <th>Typ</th>
+            <th>Bausumme</th>
+            <th>Anfrage</th>
+            <th>Abgabe</th>
+            <th>Bindefrist</th>
+            <th>Bauzeit</th>
+            <th>Drive</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.map(r => `
+            <tr>
+              <td style="white-space:nowrap;"><strong>${r.inquiry_number}</strong></td>
+              <td>
+                <select onchange="updateInquiryStatus('${r.id}', this.value)" style="font-size:0.78rem; padding:4px 6px; min-width:120px;">
+                  ${INQ_STATUSES.map(s => `<option value="${s}" ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </td>
+              <td>${escapeAttr(r.client_name)}</td>
+              <td>${escapeAttr(r.project_name)}</td>
+              <td>${escapeAttr(r.project_type || '–')}</td>
+              <td style="white-space:nowrap;">${escapeAttr(r.est_volume || '–')}</td>
+              <td style="white-space:nowrap;">${formatDateDE(r.inquiry_date)}</td>
+              <td style="white-space:nowrap;">${r.submission_date ? formatDateDE(r.submission_date) : '–'}</td>
+              <td style="white-space:nowrap;">${r.binding_period ? formatDateDE(r.binding_period) : '–'}</td>
+              <td style="white-space:nowrap;">${r.construction_start ? formatDateDE(r.construction_start) : '–'} – ${r.construction_end ? formatDateDE(r.construction_end) : '–'}</td>
+              <td style="white-space:nowrap;">
+                ${r.drive_folder_url
+                  ? `<a href="${r.drive_folder_url}" target="_blank" style="color:#48c9b0;font-weight:700;text-decoration:underline;">📁 Öffnen</a>`
+                  : '<span style="color:#777;">–</span>'}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    el.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`;
+  }
+}
+
+async function updateInquiryStatus(id, newStatus) {
+  try {
+    const { error } = await sb.from('inquiries').update({ status: newStatus }).eq('id', id);
+    if (error) throw error;
+  } catch (err) {
+    alert('Status konnte nicht geändert werden: ' + err.message);
+  }
 }
 
 function compressImage(file, maxWidth = 1280, quality = 0.72) {
@@ -2186,7 +2353,6 @@ function setLoggedInUser(user) {
   document.getElementById('absSummaryCard').style.display = canSeeBl ? 'block' : 'none';
   document.getElementById('absListTitle').textContent = canSeeBl ? '📋 Alle Anträge & Meldungen' : '📋 Urlaubsübersicht';
 
-  document.getElementById('inqAssignee').value = emailLower.includes('tobias') ? 'Tobias Hanika' : (emailLower.includes('paul') ? 'Paul Frank' : 'Andre Schmidt');
   startSessionWatcher(); switchTab('report'); loadProjects(); renderCrew(); checkVacationNotifications();
 }
 
