@@ -579,12 +579,12 @@
           <div class="field">
             <label>Phase</label>
             <select id="bvPhase">
-              <option value="AV - Arbeitsvorbereitung">AV - Arbeitsvorbereitung</option>
+              <option value="AV - Auftragsvorbereitung">AV - Auftragsvorbereitung</option>
               <option value="AU - Ausführung">AU - Ausführung</option>
               <option value="AB - Abnahme">AB - Abnahme</option>
-              <option value="RE - Abrechnung">RE - Abrechnung</option>
-              <option value="GL - Gewährleistungsphase">GL - Gewährleistungsphase</option>
-              <option value="abgeschlossen">abgeschlossen</option>
+              <option value="SR - Schlussrechnung">SR - Schlussrechnung</option>
+              <option value="Glp - Gewährleistungsphase">Glp - Gewährleistungsphase</option>
+              <option value="Abg - Abgeschlossen">Abg - Abgeschlossen</option>
             </select>
           </div>
         </div>
@@ -914,12 +914,12 @@ const INQ_STATUSES = [
   'ANF abgelehnt', 'ANG abgesagt', 'ANG verloren'
 ];
 const BV_PHASES = [
-  'AV - Arbeitsvorbereitung',
+  'AV - Auftragsvorbereitung',
   'AU - Ausführung',
   'AB - Abnahme',
-  'RE - Abrechnung',
-  'GL - Gewährleistungsphase',
-  'abgeschlossen'
+  'SR - Schlussrechnung',
+  'Glp - Gewährleistungsphase',
+  'Abg - Abgeschlossen'
 ];
 const NT_STATUSES = ['angefragt', 'angeboten', 'genehmigt', 'abgelehnt'];
 
@@ -1528,23 +1528,23 @@ function renderBauvorhaben() {
   const el = document.getElementById('bvTableContainer'); if (!el) return;
   const filter = document.getElementById('bvFilterYear')?.value || 'ACTIVE';
   const list = bauvorhabenCache.filter(bv => {
-    const isDone = String(bv.phase || '').toLowerCase() === 'abgeschlossen', yr = getBvYear(bv);
+    const isDone = String(bv.phase || '').toLowerCase().includes('abgeschlossen'), yr = getBvYear(bv);
     if (filter === 'ACTIVE') return !isDone;
     if (filter === 'DONE') return isDone;
     if (filter === 'ALL') return true;
     return yr === filter || !isDone;
   });
   if (!list.length) { el.innerHTML = '<div style="color:#888;">Keine Bauvorhaben in dieser Ansicht.</div>'; return; }
-  el.innerHTML = `<table class="summary-table" style="min-width:960px;"><thead><tr><th>Projekt-Nr.</th><th>Phase / Status</th><th>Auftraggeber</th><th>Bauvorhaben / Ort</th><th>Netto / Nachträge</th><th>Aktionen</th></tr></thead><tbody>
+  el.innerHTML = `<table class="summary-table" style="min-width:900px;"><thead><tr><th>Projekt-Nr.</th><th>Phase / Status</th><th>Auftraggeber</th><th>Bauvorhaben / Ort</th><th>Netto / NT</th><th>Aktionen</th></tr></thead><tbody>
     ${list.map(bv => {
       const myNts = nachtraegeCache.filter(n => n.project_number === bv.project_number);
       const approvedNtNet = myNts.filter(n => n.status === 'genehmigt').reduce((s, n) => s + Number(n.net_amount || 0), 0);
       return `<tr><td style="white-space:nowrap;"><strong>${escapeAttr(bv.project_number)}</strong>${bv.inquiry_number ? `<br/><span style="color:#888;font-size:0.72rem;">${escapeAttr(bv.inquiry_number)}</span>` : ''}</td>
-        <td><select onchange="updateBvPhase('${bv.id}', this.value)" style="font-size:0.76rem; padding:4px 6px; min-width:170px;">${BV_PHASES.map(p => `<option value="${p}" ${p === bv.phase ? 'selected' : ''}>${p}</option>`).join('')}</select></td>
+        <td><select onchange="updateBvPhase('${bv.id}', this.value)" style="font-size:0.76rem; padding:4px 6px; min-width:165px;">${BV_PHASES.map(p => `<option value="${p}" ${p === bv.phase ? 'selected' : ''}>${p}</option>`).join('')}</select></td>
         <td>${escapeAttr(bv.client_name || '–')}</td>
         <td>${escapeAttr(bv.project_name || '–')}${bv.location ? `<br/><span style="color:#888;font-size:0.74rem;">${escapeAttr(bv.location)}</span>` : ''}</td>
         <td style="white-space:nowrap;">${formatEuro(bv.net_amount || 0)}${approvedNtNet > 0 ? `<br/><span style="color:#8be08e;font-size:0.74rem;">+ ${formatEuro(approvedNtNet)} NT</span>` : ''}</td>
-        <td style="white-space:nowrap; display:flex; gap:6px; align-items:center;"><button type="button" class="btn-light" style="padding:4px 8px; font-size:0.75rem;" onclick="openNtModal('${bv.id}')">+ NT (${myNts.length})</button>${bv.drive_folder_url ? `<a href="${bv.drive_folder_url}" target="_blank" style="color:#48c9b0;font-weight:700;text-decoration:underline;font-size:0.78rem;">📁 Drive</a>` : ''}</td></tr>`;
+        <td style="white-space:nowrap;"><div style="display:flex; gap:8px; align-items:center;"><button type="button" class="btn-light" style="padding:4px 8px; font-size:0.75rem;" onclick="openNtModal('${bv.id}')">+ NT (${myNts.length})</button>${bv.drive_folder_url ? `<a href="${bv.drive_folder_url}" target="_blank" title="Drive-Ordner öffnen" style="color:#48c9b0;font-weight:700;text-decoration:none;font-size:1rem;">📁</a>` : ''}</div></td></tr>`;
     }).join('')}</tbody></table>`;
 }
 
