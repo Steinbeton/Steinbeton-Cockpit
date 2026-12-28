@@ -120,10 +120,10 @@
     .pos-card.alert-green { border-color: #27ae60; background: #102016; }
 
     /* KPI-Karten (Projektfinanzen Gesamtübersicht) */
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .kpi-box { background: #161d19; border: 2px solid #2a3a30; border-radius: 8px; padding: 12px; text-align: center; }
     .kpi-label { font-size: 0.78rem; color: #aaa; margin-bottom: 4px; }
-    .kpi-val { font-size: 1.3rem; font-weight: 800; }
+    .kpi-val { font-size: 1.25rem; font-weight: 800; }
     .kpi-green { color: #2ecc71; }
     .kpi-red { color: #e74c3c; }
     .kpi-orange { color: #f39c12; }
@@ -788,10 +788,12 @@
           <div class="kpi-box">
             <div class="kpi-label">Gesamtnettoumsatz</div>
             <div class="kpi-val" style="color:#6bb9f0;" id="finNettoUmsatzVal">0,00 €</div>
+            <div style="font-size:0.78rem; color:#6bb9f0; margin-top:3px;" id="finRevPerHourVal">0,00 €/Std.</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-label">Umsatz / produktive Std.</div>
-            <div class="kpi-val" style="color:#d291ff;" id="finRevPerHourVal">0,00 €</div>
+            <div class="kpi-label">Aufwand / produktive Std.</div>
+            <div class="kpi-val kpi-orange" id="finCostPerHourVal">0,00 €</div>
+            <div style="font-size:0.78rem; font-weight:700; margin-top:3px;" id="finProfitPerHourVal">Ergebnis: 0,00 €/Std.</div>
           </div>
         </div>
 
@@ -1167,7 +1169,7 @@ function renderProjectFinances() {
   activeEntries.forEach(e => { if (isExcludedFromVob(e.project_number)) return; if (!projMap.has(e.project_number)) projMap.set(e.project_number, { project_number: e.project_number, name: e.project_number, hours: Number(finHoursByProject[e.project_number] || 0), entries: [] }); projMap.get(e.project_number).entries.push(e); });
 
   const sortedProjects = [...projMap.values()].sort((a, b) => a.project_number.localeCompare(b.project_number));
-  let totalProfitEuro = 0, totalHoursAll = 0, totalBlHoursAll = 0, totalNettoUmsatz = 0; const pctList = [];
+  let totalProfitEuro = 0, totalHoursAll = 0, totalBlHoursAll = 0, totalCostAll = 0, totalNettoUmsatz = 0; const pctList = [];
 
   const cardsHtml = sortedProjects.map(p => {
     const bvMeta = (bauvorhabenCache || []).find(b => b.project_number === p.project_number) || {};
@@ -1184,8 +1186,10 @@ function renderProjectFinances() {
     const totalCost = personalCost + materialCost + lagerCost, profit = revenue - totalCost;
     const profitPct = revenue > 0 ? (profit / revenue) * 100 : (totalCost > 0 ? -100 : 0);
     const revPerProdHour = totalHours > 0 ? (revenue / totalHours) : 0;
+    const costPerProdHour = totalHours > 0 ? (totalCost / totalHours) : 0;
+    const profitPerProdHour = totalHours > 0 ? (profit / totalHours) : 0;
 
-    totalProfitEuro += profit; totalHoursAll += totalHours; totalBlHoursAll += blHours;
+    totalProfitEuro += profit; totalHoursAll += totalHours; totalBlHoursAll += blHours; totalCostAll += totalCost;
     totalNettoUmsatz += revenue;
     if (revenue > 0 || totalCost > 0) pctList.push(profitPct);
 
@@ -1203,7 +1207,9 @@ function renderProjectFinances() {
       <div class="proj-body"><div class="fin-summary-grid">
         <div class="fin-mini"><span>Produktive Std. (gewerbl.)</span><strong>${totalHours.toFixed(2)} Std.</strong></div>
         <div class="fin-mini"><span>Bauleitung / Struktur (BL)</span><strong style="color:#f2a6d8;">${blHours.toFixed(2)} Std.</strong></div>
+        <div class="fin-mini"><span>Aufwand / produktive Std.</span><strong style="color:#ffb84d;">${formatEuro(costPerProdHour)}</strong></div>
         <div class="fin-mini"><span>Umsatz / produktive Std.</span><strong style="color:#6bb9f0;">${formatEuro(revPerProdHour)}</strong></div>
+        <div class="fin-mini"><span>Ergebnis / produktive Std.</span><strong style="color:${profitPerProdHour < 0 ? '#ff9a9a' : '#8be08e'};">${formatEuro(profitPerProdHour)}</strong></div>
         <div class="fin-mini"><span>Personal (inkl. Zettel)</span><strong>${formatEuro(personalCost)}</strong></div>
         <div class="fin-mini"><span>Material / Rechnungen</span><strong>${formatEuro(materialCost)}</strong></div>
         <div class="fin-mini"><span>Lager / Hofmaterial</span><strong>${formatEuro(lagerCost)}</strong></div>
@@ -1222,6 +1228,9 @@ function renderProjectFinances() {
 
   const avgPct = pctList.length ? pctList.reduce((a, b) => a + b, 0) / pctList.length : 0;
   const avgRevPerHour = totalHoursAll > 0 ? totalNettoUmsatz / totalHoursAll : 0;
+  const avgCostPerHour = totalHoursAll > 0 ? totalCostAll / totalHoursAll : 0;
+  const avgProfitPerHour = totalHoursAll > 0 ? totalProfitEuro / totalHoursAll : 0;
+
   document.getElementById('finTotalProfitLabel').textContent = totalProfitEuro >= 0 ? `Jahresgewinn (${selectedFinYear})` : `Jahresverlust (${selectedFinYear})`;
   const pve = document.getElementById('finTotalProfitVal'); pve.className = 'kpi-val ' + (totalProfitEuro >= 0 ? 'kpi-green' : 'kpi-red'); pve.textContent = formatEuro(totalProfitEuro);
   const ape = document.getElementById('finAvgPctVal'); ape.textContent = avgPct.toFixed(1) + ' %'; ape.style.color = avgPct < 0 ? '#e74c3c' : (avgPct > 15 ? '#2ecc71' : '#f39c12');
@@ -1229,7 +1238,12 @@ function renderProjectFinances() {
   document.getElementById('finTotalHoursVal').textContent = totalHoursAll.toFixed(2) + ' Std.';
   document.getElementById('finTotalBlHoursVal').textContent = `BL / Struktur: ${totalBlHoursAll.toFixed(2)} Std.`;
   document.getElementById('finNettoUmsatzVal').textContent = formatEuro(totalNettoUmsatz);
-  document.getElementById('finRevPerHourVal').textContent = formatEuro(avgRevPerHour);
+  document.getElementById('finRevPerHourVal').textContent = `${formatEuro(avgRevPerHour)}/Std.`;
+  document.getElementById('finCostPerHourVal').textContent = `${formatEuro(avgCostPerHour)}/Std.`;
+  const pphEl = document.getElementById('finProfitPerHourVal');
+  pphEl.textContent = `Ergebnis: ${formatEuro(avgProfitPerHour)}/Std.`;
+  pphEl.style.color = avgProfitPerHour < 0 ? '#e74c3c' : '#2ecc71';
+
   container.innerHTML = sortedProjects.length ? cardsHtml : `<div style="color:#888;">Keine aktiven Bauprojekte für ${selectedFinYear} gefunden.</div>`;
   renderExpensesDashboard(activeEntries);
 }
