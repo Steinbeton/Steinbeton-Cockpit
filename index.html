@@ -1130,13 +1130,17 @@ function selectFinYear(year) {
 async function loadProjectFinances() {
   const c = document.getElementById('finProjectsContainer'); document.getElementById('finStatus').textContent = ''; c.innerHTML = 'Lade Stunden und Buchungen...';
   try {
-    const [{ data: allocs, error: aErr }, { data: finRows, error: fErr }] = await Promise.all([
+    const [{ data: allocs, error: aErr }, { data: finRows, error: fErr }, { data: bvRows }] = await Promise.all([
       sb.from('daily_allocations').select('project_number, work_date, total_hours'),
-      sb.from('project_financials').select('*').order('entry_date', { ascending: false })
+      sb.from('project_financials').select('*').order('entry_date', { ascending: false }),
+      sb.from('bauvorhaben').select('project_number, project_name, client_name, legacy_hours, legacy_personal_cost, legacy_material_cost, legacy_revenue')
     ]);
     if (aErr) throw aErr; if (fErr) throw fErr;
-    finAllocsCache = allocs || []; finEntriesCache = finRows || [];
-    renderApprovalsQueue(); selectFinYear(selectedFinYear);
+    finAllocsCache = allocs || [];
+    finEntriesCache = finRows || [];
+    if (bvRows) bauvorhabenCache = bvRows;
+    renderApprovalsQueue();
+    selectFinYear(selectedFinYear);
   } catch (err) { c.innerHTML = `<div style="color:var(--err);">Fehler beim Laden: ${err.message}</div>`; }
 }
 
@@ -1152,15 +1156,26 @@ function renderProjectFinances() {
   activeEntries.forEach(e => { if (isExcludedFromVob(e.project_number)) return; if (!projMap.has(e.project_number)) projMap.set(e.project_number, { project_number: e.project_number, name: e.project_number, hours: Number(finHoursByProject[e.project_number] || 0), entries: [] }); projMap.get(e.project_number).entries.push(e); });
 
   const sortedProjects = [...projMap.values()].sort((a, b) => a.project_number.localeCompare(b.project_number));
-  let totalProfitEuro = 0, totalHoursAll = 0; const pctList = [];
+  let totalProfitEuro = 0, totalHoursAll = 0, totalNettoUmsatz = 0, totalBruttoUmsatz = 0; const pctList = [];
 
   const cardsHtml = sortedProjects.map(p => {
-    const personalCost = p.hours * rate;
-    let materialCost = 0, lagerCost = 0, revenue = 0;
+    const bvMeta = (bauvorhabenCache || []).find(b => b.project_number === p.project_number) || {};
+    const legH = Number(bvMeta.legacy_hours || 0);
+    const legP = Number(bvMeta.legacy_personal_cost || 0);
+    const legM = Number(bvMeta.legacy_material_cost || 0);
+    const legR = Number(bvMeta.legacy_revenue || 0);
+
+    const totalHours = p.hours + legH;
+    const personalCost = (p.hours * rate) + legP;
+    let materialCost = legM, lagerCost = 0, revenue = legR;
     p.entries.forEach(e => { const amt = Number(e.amount || 0); if (e.entry_type === 'eingang') materialCost += amt; else if (e.entry_type === 'hofmaterial') lagerCost += amt; else if (e.entry_type === 'ausgang') revenue += amt; });
     const totalCost = personalCost + materialCost + lagerCost, profit = revenue - totalCost;
     const profitPct = revenue > 0 ? (profit / revenue) * 100 : (totalCost > 0 ? -100 : 0);
-    totalProfitEuro += profit; totalHoursAll += p.hours; if (revenue > 0 || totalCost > 0) pctList.push(profitPct);
+    totalProfitEuro += profit; totalHoursAll += totalHours;
+    totalNettoUmsatz += revenue;
+    totalBruttoUmsatz += revenue; // Startsalden sind netto; laufende MwSt. siehe Buchungsliste
+    if (revenue > 0 || totalCost > 0) pctList.push(profitPct);
+
     const statusCls = profitPct < 0 ? 'red' : (profitPct > 15 ? 'green' : 'orange');
     const typeLabel = { eingang: 'Material / Rechnung', hofmaterial: 'Lager / Hof', ausgang: 'Ausgangsrechnung' };
     const entriesTable = !p.entries.length ? `<div style="color:#888; font-size:0.82rem; margin-top:6px;">Noch keine Buchungen für ${selectedFinYear}.</div>` :
@@ -1171,10 +1186,10 @@ function renderProjectFinances() {
         <td>${e.entry_type === 'eingang' ? `<button type="button" class="badge ${e.is_paid ? 'badge-ok' : 'badge-warn'}" style="cursor:pointer;border:none;" onclick="toggleFinPaid('${e.id}', ${e.is_paid ? 'false' : 'true'})">${e.is_paid ? 'Bezahlt' : 'Offen'}</button>` : '–'}</td>
         <td><button type="button" class="btn-light" style="padding:2px 6px; font-size:0.72rem;" onclick="deleteFinEntry('${e.id}')">✕</button></td></tr>`).join('')}</tbody></table>`;
     const safeId = p.project_number.replace(/[^a-zA-Z0-9_-]/g, '_');
-    return `<details class="proj-accordion status-${statusCls}"><summary><div><strong style="color:#fff;">${p.project_number}</strong><span style="color:#ccc; font-size:0.86rem;"> – ${p.name}</span><span style="font-size:0.78rem; color:#aaa; margin-left:6px;">(${p.hours.toFixed(2)} Std.)</span></div><div style="display:flex; gap:6px; align-items:center;"><span style="font-weight:700; font-size:0.86rem; color:${profit < 0 ? '#ff9a9a' : (statusCls === 'green' ? '#8be08e' : '#ffb84d')};">${formatEuro(profit)}</span><span class="vob-pill ${statusCls}">${profitPct.toFixed(1)} %</span></div></summary>
+    return `<details class="proj-accordion status-${statusCls}"><summary><div><strong style="color:#fff;">${p.project_number}</strong><span style="color:#ccc; font-size:0.86rem;"> – ${p.name}</span><span style="font-size:0.78rem; color:#aaa; margin-left:6px;">(${totalHours.toFixed(2)} Std.)</span></div><div style="display:flex; gap:6px; align-items:center;"><span style="font-weight:700; font-size:0.86rem; color:${profit < 0 ? '#ff9a9a' : (statusCls === 'green' ? '#8be08e' : '#ffb84d')};">${formatEuro(profit)}</span><span class="vob-pill ${statusCls}">${profitPct.toFixed(1)} %</span></div></summary>
       <div class="proj-body"><div class="fin-summary-grid">
-        <div class="fin-mini"><span>Stunden (${selectedFinYear})</span><strong>${p.hours.toFixed(2)} Std.</strong></div>
-        <div class="fin-mini"><span>Personal (${rate.toFixed(2)} €/h)</span><strong>${formatEuro(personalCost)}</strong></div>
+        <div class="fin-mini"><span>Stunden gesamt (${selectedFinYear})</span><strong>${totalHours.toFixed(2)} Std.</strong></div>
+        <div class="fin-mini"><span>Personal (inkl. Zettel)</span><strong>${formatEuro(personalCost)}</strong></div>
         <div class="fin-mini"><span>Material / Rechnungen</span><strong>${formatEuro(materialCost)}</strong></div>
         <div class="fin-mini"><span>Lager / Hofmaterial</span><strong>${formatEuro(lagerCost)}</strong></div>
         <div class="fin-mini"><span>Aufwand gesamt</span><strong>${formatEuro(totalCost)}</strong></div>
@@ -1196,8 +1211,6 @@ function renderProjectFinances() {
   const ape = document.getElementById('finAvgPctVal'); ape.textContent = avgPct.toFixed(1) + ' %'; ape.style.color = avgPct < 0 ? '#e74c3c' : (avgPct > 15 ? '#2ecc71' : '#f39c12');
   document.getElementById('finTotalHoursLabel').textContent = `Gesamtstunden (${selectedFinYear})`;
   document.getElementById('finTotalHoursVal').textContent = totalHoursAll.toFixed(2) + ' Std.';
-  const totalNettoUmsatz = activeEntries.filter(e => e.entry_type === 'ausgang' && !isExcludedFromVob(e.project_number)).reduce((s, e) => s + Number(e.amount || 0), 0);
-  const totalBruttoUmsatz = activeEntries.filter(e => e.entry_type === 'ausgang' && !isExcludedFromVob(e.project_number)).reduce((s, e) => { const a = Number(e.amount || 0); return s + (String(e.notes || '').includes('13b') || String(e.notes || '').includes('0%') ? a : a * 1.19); }, 0);
   document.getElementById('finNettoUmsatzVal').textContent = formatEuro(totalNettoUmsatz);
   document.getElementById('finBruttoUmsatzVal').textContent = formatEuro(totalBruttoUmsatz);
   container.innerHTML = sortedProjects.length ? cardsHtml : `<div style="color:#888;">Keine aktiven Bauprojekte für ${selectedFinYear} gefunden.</div>`;
