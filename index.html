@@ -947,7 +947,16 @@ const EXPENSE_PREFIXES = ['Kraftstoff', 'KFZ-Reparatur', 'KFZ', 'Baumaschinen', 
 const isExcludedFromVob = (num) => {
   const n = (num || '').trim();
   const nu = n.toUpperCase();
-  if (nu.startsWith('ANF') || nu === '0000-HOF' || nu === '0001-BERUFSSCHULE' || nu === '0002-HANDWERKSKAMMER' || nu === '0003-BA-STUDIUM' || nu === '0004-SCHULUNG') return true;
+  if (
+    nu.startsWith('ANF') ||
+    nu === '0000-HOF' ||
+    nu === '0001-BERUFSSCHULE' ||
+    nu === '0002-HANDWERKSKAMMER' ||
+    nu === '0003-BA-STUDIUM' ||
+    nu === '0004-SCHULUNG' ||
+    nu === '0005-ENTWICKLUNG' ||
+    nu === '0006-FIRMENORGA'
+  ) return true;
   return EXPENSE_PREFIXES.some(pref => nu.startsWith(pref.toUpperCase()));
 };
 
@@ -1829,7 +1838,7 @@ function addTrainingSigner() {
   document.getElementById('trSignersList').innerHTML = trSessionSigners.map(s => `<div>✓ <strong>${s.name}</strong></div>`).join('');
 }
 async function saveAndPrintTrainingSession() {
-  const module_id = document.getElementById('trModuleSelect').value; if (!module_id || !trSessionSigners.length) return alert('Bitte Thema und mindestens eine Unterschrift erfassen.');
+  const module_id = document.getElementById('trModuleSelect').value; if (!module_id || !trSessionSigners.length) return alert('Bitte Thema und mindestens eine Unterschrift eingeben.');
   await sb.from('training_completions').insert(trSessionSigners.map(s => ({ module_id, user_email: currentUser?.email || '', conducted_by: document.getElementById('trConductor').value.trim() || currentUser?.email || '', employee_name: s.name, signature_data: s.signature_data })));
   trSessionSigners = []; document.getElementById('trSignersList').innerHTML = ''; loadTrainingPortal();
   document.getElementById('trStatus').textContent = 'Unterweisung gespeichert!';
